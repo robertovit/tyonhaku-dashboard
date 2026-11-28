@@ -95,7 +95,8 @@ over employer and role (`lib/search.ts`: case and accents ignored, combined with
 the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
 wider screens (same rows, order and filter).
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
-`recordStatus` like the edit dialog) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
+`recordStatus` like the edit dialog, and a closed "Hakijamäärä ja palaute" for `n`/`nPlus`/`note`, which alone also
+saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
 list that opened one can move focus after a save. Every save goes through `confirmed()` in App: a label to `arm()`
 (`lib/labels.ts`: "Ilmoitus tallennettu", "Hakemus kirjattu", "Muutokset tallennettu", `SAVED_AS` for status
 updates, "Paikka poistettu"), then `done(ok)` when the write settles. The toast reads "Merkitty haetuksi · +33 XP",

@@ -6,6 +6,7 @@ import { SAVED_AS, sentLabel } from "../lib/labels";
 import { isStage, normalize, STATUS, toDoc, type Application, type ApplicationDoc, type Status } from "../lib/model";
 import { UserFacingError } from "../lib/store";
 import { Timeline } from "./History";
+import { PixelIcon } from "./Pixels";
 
 /** Saves a whole document; `label` names the save in the XP message ("Hylkäys kirjattu"). */
 export type SaveDoc = (id: string, doc: ApplicationDoc, label: string) => Promise<void>;
@@ -148,12 +149,18 @@ function StatusForm({
   const { app } = target;
   const [status, setStatus] = useState<Status>(target.preset ?? app.status);
   const [day, setDay] = useState(today);
+  const [n, setN] = useState(app.n != null ? String(app.n) : "");
+  const [nPlus, setNPlus] = useState(app.nPlus);
+  const [note, setNote] = useState(app.note);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const events = recordStatus(app.events, status, day);
   const adds = isStage(status) && !app.events.some((e) => e.status === status) ? status : null;
   const already = !adds && isStage(status) && status !== app.status;
-  const changed = status !== app.status;
+  const nValue = n.trim() === "" ? null : Math.round(Number(n));
+  const details = nValue !== app.n || (nValue != null && nPlus !== app.nPlus) || note.trim() !== app.note;
+  const statusChanged = status !== app.status;
+  const changed = statusChanged || details;
   const gain = useMemo(() => {
     const next = normalize(app.id, { ...toDoc({ ...app, status, events }) }, today);
     const others = apps.filter((a) => a.id !== app.id);
@@ -165,12 +172,22 @@ function StatusForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!changed) return;
+    if (nValue != null && !(nValue >= 0)) return setError("Hakijoiden määrän pitää olla luku.");
     if (adds && day && day < app.d) return setError(`Päivä on ennen hakupäivää ${fmtDate(app.d)}. Tarkista päivä.`);
     if (adds && day > today) return setError("Päivä on tulevaisuudessa. Valitse päivä, jolloin sait tiedon.");
     setSaving(true);
     setError("");
     try {
-      await onSave(app.id, toDoc({ ...app, status, events, updatedAt: new Date().toISOString() }), SAVED_AS[status]);
+      const doc = toDoc({
+        ...app,
+        status,
+        events,
+        n: nValue,
+        nPlus,
+        note: note.trim(),
+        updatedAt: new Date().toISOString(),
+      });
+      await onSave(app.id, doc, statusChanged ? SAVED_AS[status] : "Muutokset tallennettu");
       onSaved(status);
     } catch (err) {
       setError(err instanceof UserFacingError ? err.message : "Tallennus epäonnistui. Yritä uudelleen.");
@@ -233,6 +250,18 @@ function StatusForm({
         {already && (
           <p className="hint">{STATUS[status].label} on jo historiassa, joten siitä ei tule pisteitä uudelleen.</p>
         )}
+        <ApplicantsBox
+          status={status}
+          n={n}
+          nPlus={nPlus}
+          note={note}
+          onN={(v) => {
+            setN(v);
+            setError("");
+          }}
+          onNPlus={setNPlus}
+          onNote={setNote}
+        />
         <section className="history" aria-label="Tapahtumat tallennuksen jälkeen">
           <h3>TAPAHTUMAT</h3>
           <Timeline app={{ d: app.d, status, events }} fresh={adds} rail />
@@ -257,6 +286,75 @@ function StatusForm({
         </div>
       </div>
     </form>
+  );
+}
+
+/**
+ * "Hakijamäärä ja palaute": closed by default, so a status is still saved with one tap. The summary says what is
+ * there, or asks for the number when an outcome came without one. A placing goes in the note ("nro 2"), where
+ * "nro 1" marks the best placing.
+ */
+function ApplicantsBox({
+  status,
+  n,
+  nPlus,
+  note,
+  onN,
+  onNPlus,
+  onNote,
+}: {
+  status: Status;
+  n: string;
+  nPlus: boolean;
+  note: string;
+  onN: (v: string) => void;
+  onNPlus: (v: boolean) => void;
+  onNote: (v: string) => void;
+}) {
+  const has = [n.trim() && `Hakijoita ${n.trim()}${nPlus ? "+" : ""}`, note.trim() && "palaute kirjattu"].filter(
+    Boolean,
+  );
+  const summary = has.length ? has.join(" · ") : isStage(status) ? "Kerrottiinko hakijamäärä?" : "Vapaaehtoinen";
+  return (
+    <details className="more-fields applicants">
+      <summary>
+        <PixelIcon name="right" />
+        <PixelIcon name="down" />
+        Hakijamäärä ja palaute
+        <span className="sub">{summary}</span>
+      </summary>
+      <div className="fgrid">
+        <div className="field s">
+          <label htmlFor="q-n">Hakijoiden määrä</label>
+          <input
+            id="q-n"
+            type="number"
+            min={0}
+            inputMode="numeric"
+            placeholder="ei ilmoitettu"
+            value={n}
+            onChange={(e) => onN(e.target.value)}
+          />
+        </div>
+        <label className="check field auto">
+          <input type="checkbox" checked={nPlus} onChange={(e) => onNPlus(e.target.checked)} />
+          <span>
+            Vähintään <span className="sr">(esim. 500+)</span>
+            <span aria-hidden="true">(500+)</span>
+          </span>
+        </label>
+        <div className="field full">
+          <label htmlFor="q-note">Palaute ja lisätieto</label>
+          <input
+            id="q-note"
+            type="text"
+            placeholder="esim. sijoitus nro 2, palaute"
+            value={note}
+            onChange={(e) => onNote(e.target.value)}
+          />
+        </div>
+      </div>
+    </details>
   );
 }
 

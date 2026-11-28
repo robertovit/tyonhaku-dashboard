@@ -1724,9 +1724,11 @@ dialog.dlg::backdrop {
   align-items: baseline;
   gap: 4px 12px;
 }
-.check {
+.check,
+.check.field {
   min-height: 44px;
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
   cursor: pointer;
@@ -2631,6 +2633,18 @@ td .when-chip {
 }
 .more-fields > .fgrid + .fgrid {
   margin-top: 14px;
+}
+.more-fields > .group-h {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.more-fields > .group-h:first-of-type {
+  margin-top: 4px;
+}
+.quick .applicants > .fgrid {
+  margin-top: 10px;
 }
 
 @media (max-width: 720px) {

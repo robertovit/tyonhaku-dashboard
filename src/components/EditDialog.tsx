@@ -470,9 +470,10 @@ export function EditDialog({
                   <PixelIcon name="down" />
                   Lisätiedot
                   <span className="sub">
-                    {moreFilled ? `${moreFilled} täytetty` : "CV-versio, liitteet, hakutapa, hakijamäärä"}
+                    {moreFilled ? `${moreFilled} täytetty` : "CV-versio, liitteet, hakutapa, hakijamäärä ja palaute"}
                   </span>
                 </summary>
+                <h3 className="group-h">Lähetys</h3>
                 <div className="fgrid">
                   {todo ? sentField : endField}
                   <div className={f("type", "m")}>
@@ -524,6 +525,7 @@ export function EditDialog({
                     />
                   </div>
                 </div>
+                <h3 className="group-h">Hakijamäärä ja palaute</h3>
                 <div className="fgrid">
                   <div className={f("n", "s")}>
                     <label htmlFor="f-n">Hakijoiden määrä</label>
@@ -546,11 +548,11 @@ export function EditDialog({
                     </span>
                   </label>
                   <div className="field" style={{ flexGrow: 3 }}>
-                    <label htmlFor="f-note">Lisätieto lopputuloksesta</label>
+                    <label htmlFor="f-note">Palaute ja lisätieto</label>
                     <input
                       id="f-note"
                       type="text"
-                      placeholder="Esim. haastattelu 3.10., palaute, sijoitus"
+                      placeholder="esim. sijoitus nro 2, palaute"
                       value={draft.note}
                       onChange={(e) => set("note", e.target.value)}
                     />
