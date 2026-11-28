@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
+import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
 import { LogTable } from "./components/LogTable";
@@ -13,6 +13,7 @@ import { useGear } from "./hooks/useGear";
 import { useToast } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, isoWeek, todayIso, weekday } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
+import { upcomingInterviews } from "./lib/interviews";
 import { appsText, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, summary, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
@@ -48,8 +49,8 @@ export default function App() {
   // The short dialogs resolve a promise when they close, so the list that opened one can move focus.
   const [statusFor, setStatusFor] = useState<(StatusTarget & { done: (s: Status | null) => void }) | null>(null);
   const [applyFor, setApplyFor] = useState<{ app: Application; done: (saved: boolean) => void } | null>(null);
-  const openStatus = (app: Application, preset?: Status) =>
-    new Promise<Status | null>((done) => setStatusFor({ app, preset, done }));
+  const openStatus = (app: Application, preset?: Status, interview = false) =>
+    new Promise<Status | null>((done) => setStatusFor({ app, preset, interview, done }));
   const openApply = (app: Application) => new Promise<boolean>((done) => setApplyFor({ app, done }));
   const [highlight, setHighlight] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -80,6 +81,7 @@ export default function App() {
 
   const weeks = useMemo(() => weeklySeries(list, today), [list, today]);
   const fu = useMemo(() => followups(list, today), [list, today]);
+  const interviews = useMemo(() => upcomingInterviews(list, today), [list, today]);
   const present = useMemo(() => presentStatuses(list), [list]);
   const earnedWeeks = useMemo(() => badgeWeeks(list, goal, today), [list, goal, today]);
 
@@ -297,6 +299,20 @@ export default function App() {
                   shield={shield}
                   post={post}
                   onShields={openShields}
+                />
+                <InterviewPanel
+                  items={interviews}
+                  today={today}
+                  canWrite={canWrite}
+                  onMove={(a) => openStatus(a, "int", true).then((s) => s != null)}
+                  onCancel={(a) =>
+                    patch(
+                      a,
+                      { interviewAt: "" },
+                      a.interviewAt.slice(0, 10) < today ? "Haastattelu poistettu listalta" : "Haastattelu peruttu",
+                    )
+                  }
+                  onStatus={(a) => openStatus(a).then((s) => s != null)}
                 />
                 <TodoPanel items={todos} canWrite={canWrite} onApply={openApply} onEdit={(a) => setEdit({ app: a })} />
                 <QuestPanel

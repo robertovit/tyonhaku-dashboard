@@ -90,6 +90,14 @@ describe("fields an older app does not know", () => {
     await call(onRequestPut, db, { ...doc, links: [] }); // removed on purpose by a current app
     expect(stored(rows).links).toEqual([]);
   });
+  it("keeps the stored interview time when an app from before it saves", async () => {
+    const doc = { schema: 4, d: "2026-11-03", org: "Esimerkki Oy", status: "int", interviewAt: "2026-12-03T10:00" };
+    const { rows, db } = fakeDb(new Map([["a1", JSON.stringify(doc)]]));
+    const older: Record<string, unknown> = { ...doc, schema: 3, note: "kutsu tuli" };
+    delete older.interviewAt;
+    await call(onRequestPut, db, older);
+    expect(stored(rows)).toMatchObject({ note: "kutsu tuli", interviewAt: "2026-12-03T10:00" });
+  });
 });
 
 describe("the same ad twice", () => {

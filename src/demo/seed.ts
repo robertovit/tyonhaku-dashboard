@@ -12,6 +12,8 @@ const STILL_WAITING = new Set(["app-05", "app-08", "app-09", "app-10", "app-11"]
 // Three of the fixture's six CV versions are left out, so Räätälöijä shows 3 / 5 in the demo; marking the saved place
 // "Junior Data Analyst" applied (it has a CV version) takes it to 4 / 5.
 const NO_CV = new Set(["app-03", "app-04", "app-14"]);
+// The fixture's open interview gets a time in two days, so Tulevat haastattelut shows on the Today view.
+const INTERVIEW = "app-13";
 
 export function demoSeed(today: string): Docs {
   const shift = Math.max(0, Math.floor(dayDiff(FIXTURE_TODAY, today) / 7)) * 7;
@@ -26,6 +28,7 @@ export function demoSeed(today: string): Docs {
         ...d,
         ...(STILL_WAITING.has(id) && { status: "wait" }),
         ...(NO_CV.has(id) && { cv: "" }),
+        ...(id === INTERVIEW && { interviewAt: `${addDays(today, 2)}T10:00` }),
         d: day(d.d),
         end: due ? fmtDate(addDays(due, shift)) : end,
         createdAt: day(d.createdAt),
@@ -44,7 +47,7 @@ export function demoSeed(today: string): Docs {
     status: string,
     events: { status: string; d: string }[] = [],
   ) => ({
-    schema: 3,
+    schema: 4,
     d,
     end,
     org,

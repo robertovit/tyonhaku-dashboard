@@ -3,6 +3,7 @@ import { dayDiff, fmtDate, waitingSince } from "../lib/dates";
 import { xpForApp } from "../lib/game";
 import { hadInterview } from "../lib/history";
 import { appsText, sentLabel, waitLabel } from "../lib/labels";
+import { interviewLabel } from "../lib/interviews";
 import { logRows, matchesQuery } from "../lib/search";
 import { STATUS, TYPES, type Application, type Status } from "../lib/model";
 import { countBy, FOLLOWUP_DAYS } from "../lib/stats";
@@ -283,6 +284,7 @@ export function LogTable({
                             {waitLabel(days)}
                           </span>
                         )}
+                        <InterviewChip app={a} today={today} />
                       </td>
                       <td className="num pixcell">{applicants(a) || "–"}</td>
                       <td className="num pixcell xp">+{xpForApp(a)}</td>
@@ -365,6 +367,7 @@ function LogCard({
             {waitLabel(days)}
           </span>
         )}
+        <InterviewChip app={a} today={today} />
       </p>
       <div className="lc-actions">
         {canWrite && (
@@ -442,5 +445,16 @@ function LogCard({
         </div>
       </details>
     </li>
+  );
+}
+
+/** "Haastattelu to 3.12. klo 10.00" while the application is at the interview stage with a time. */
+function InterviewChip({ app: a, today }: { app: Application; today: string }) {
+  if (a.status !== "int" || !a.interviewAt) return null;
+  return (
+    <span className="when-chip deadline soon">
+      <PixelIcon name="calendar" />
+      Haastattelu {interviewLabel(a.interviewAt, today)}
+    </span>
   );
 }

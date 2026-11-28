@@ -85,7 +85,8 @@ pixel icons from `Pixels.tsx`, then "+ Lisää hakemus"), which becomes a bottom
 `hooks/useMedia.ts`). The open tab is marked by background, color and `aria-selected`; arrowheads (▶▼ and the pixel
 `right`/`down` chevrons) only mark controls that open content below them. Calendar = deadline, clock = waiting time.
 The open view is in the URL hash (`#varusteet`; `useView` pushes history entries and follows back/forward).
-Tänään: character with the worn shield and three meter lines, "Tallennetut paikat" (`deadlineLabel`,
+Tänään: character with the worn shield and three meter lines, "Tulevat haastattelut" (only once there is one),
+"Tallennetut paikat" (`deadlineLabel`,
 `lib/labels.ts`) and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
@@ -110,11 +111,17 @@ as "LVL 4", the next level's note as "Taso 5 avaa: …".
 ## Data model
 
 `applications/<id>` holds `ApplicationDoc` (see `model.ts`); the goal is `{weekly}`.
-Every document carries `schema` (currently 3). When adding fields: bump `SCHEMA`, give the field a default in
+Every document carries `schema` (currently 4). When adding fields: bump `SCHEMA`, give the field a default in
 `normalize()` so old documents keep working, add it to `toDoc()`, and to `KEEP_IF_MISSING` in
 `functions/api/applications/[id].ts` so a save from an older installed app keeps it.
 Second links (schema 3): `links` holds more links to the same ad (the employer's page beside a LinkedIn ad), shown as
 "2. linkki" and in the CSV column "Muut linkit".
+Interview time (schema 4): `interviewAt` is the next interview as local wall time "YYYY-MM-DDTHH:MM" (or a day
+alone), one per application; the day the invitation came stays the `int` event. Set in "Päivitä tila" / the edit
+dialog when the status is Haastattelu (`InterviewField`). Today's "Tulevat haastattelut" (`lib/interviews.ts`,
+status `int` with a time, soonest first) has "Siirrä" (the status dialog focused on the time) and "Peru" (confirmed;
+clears the time, keeps status and history). A passed one stays until its day ends, then asks "miten meni?" with
+"Päivitä tila". CSV column "Haastattelu".
 The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
 year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
 typed until changed. `todayIso()` is the device's local day (not UTC).

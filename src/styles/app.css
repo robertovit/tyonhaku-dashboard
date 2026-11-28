@@ -1725,6 +1725,43 @@ dialog.dlg::backdrop {
   border-color: var(--accent-ink);
   background: var(--sel);
 }
+fieldset.interview-at {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+fieldset.interview-at legend {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 8px;
+}
+.interview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.interview-row .field.s {
+  flex: 1 1 140px;
+  max-width: 200px;
+}
+input[type="time"] {
+  width: 100%;
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 0 12px;
+}
+input[type="time"]:disabled {
+  opacity: 0.5;
+}
 .deadline-row {
   display: flex;
   flex-wrap: wrap;

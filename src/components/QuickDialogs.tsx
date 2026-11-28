@@ -6,6 +6,7 @@ import { SAVED_AS, sentLabel } from "../lib/labels";
 import { isStage, normalize, STATUS, toDoc, type Application, type ApplicationDoc, type Status } from "../lib/model";
 import { UserFacingError } from "../lib/store";
 import { Timeline } from "./History";
+import { InterviewField } from "./InterviewField";
 import { PixelIcon } from "./Pixels";
 
 /** Saves a whole document; `label` names the save in the XP message ("Hylkäys kirjattu"). */
@@ -68,6 +69,8 @@ export interface StatusTarget {
   app: Application;
   /** The status to start from, e.g. "no" for "Kirjaa hylkäys". */
   preset?: Status;
+  /** Opened to move the interview ("Siirrä"): focus goes to its day. */
+  interview?: boolean;
 }
 
 /**
@@ -152,13 +155,21 @@ function StatusForm({
   const [n, setN] = useState(app.n != null ? String(app.n) : "");
   const [nPlus, setNPlus] = useState(app.nPlus);
   const [note, setNote] = useState(app.note);
+  const [interviewAt, setInterviewAt] = useState(app.interviewAt);
+  const interviewRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!target.interview) return;
+    const t = setTimeout(() => interviewRef.current?.focus(), 0); // after the dialog has focused its first control
+    return () => clearTimeout(t);
+  }, [target.interview]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const events = recordStatus(app.events, status, day);
   const adds = isStage(status) && !app.events.some((e) => e.status === status) ? status : null;
   const already = !adds && isStage(status) && status !== app.status;
   const nValue = n.trim() === "" ? null : Math.round(Number(n));
-  const details = nValue !== app.n || (nValue != null && nPlus !== app.nPlus) || note.trim() !== app.note;
+  const moved = interviewAt !== app.interviewAt;
+  const details = nValue !== app.n || (nValue != null && nPlus !== app.nPlus) || note.trim() !== app.note || moved;
   const statusChanged = status !== app.status;
   const changed = statusChanged || details;
   const gain = useMemo(() => {
@@ -185,9 +196,20 @@ function StatusForm({
         n: nValue,
         nPlus,
         note: note.trim(),
+        interviewAt,
         updatedAt: new Date().toISOString(),
       });
-      await onSave(app.id, doc, statusChanged ? SAVED_AS[status] : "Muutokset tallennettu");
+      const onlyMoved = moved && nValue === app.n && note.trim() === app.note && nPlus === app.nPlus;
+      const label = statusChanged
+        ? SAVED_AS[status]
+        : onlyMoved
+          ? !interviewAt
+            ? "Haastattelu peruttu"
+            : app.interviewAt
+              ? "Haastattelu siirretty"
+              : "Haastattelun aika tallennettu"
+          : "Muutokset tallennettu";
+      await onSave(app.id, doc, label);
       onSaved(status);
     } catch (err) {
       setError(err instanceof UserFacingError ? err.message : "Tallennus epäonnistui. Yritä uudelleen.");
@@ -197,7 +219,11 @@ function StatusForm({
 
   return (
     <form onSubmit={submit} noValidate>
-      <Head title="Päivitä tila" name={appName(app)} onCancel={onCancel} />
+      <Head
+        title={target.interview ? "Haastattelun ajankohta" : "Päivitä tila"}
+        name={appName(app)}
+        onCancel={onCancel}
+      />
       <div className="quick-body">
         <p className="sub quick-now">
           Nyt: {STATUS[app.status].label} · {sentLabel(app.d)}
@@ -249,6 +275,9 @@ function StatusForm({
         )}
         {already && (
           <p className="hint">{STATUS[status].label} on jo historiassa, joten siitä ei tule pisteitä uudelleen.</p>
+        )}
+        {status === "int" && (
+          <InterviewField id="q-int" value={interviewAt} min={app.d} onChange={setInterviewAt} dateRef={interviewRef} />
         )}
         <ApplicantsBox
           status={status}

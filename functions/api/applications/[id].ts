@@ -4,7 +4,7 @@ import { cleanDoc, getDoc, readJson, sameAdId, upsert, validId } from "../../_li
 import { fail, json, type Env } from "../../_lib/env";
 
 /** Fields added after schema 1, kept from the stored document when an older app leaves them out. */
-const KEEP_IF_MISSING: (keyof ApplicationDoc)[] = ["events", "links"];
+const KEEP_IF_MISSING: (keyof ApplicationDoc)[] = ["events", "links", "interviewAt"];
 
 const idOf = (p: string | string[]) => (Array.isArray(p) ? p[0] : p);
 

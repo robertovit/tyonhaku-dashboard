@@ -23,6 +23,7 @@ import { findSameAd, findSimilar, siteOf, type SameAd, type Similar } from "../l
 import { cleanUrl } from "../lib/share";
 import { DuplicateAdError, UserFacingError, type AdFields, type Assistant } from "../lib/store";
 import { HistoryBox } from "./History";
+import { InterviewField } from "./InterviewField";
 import { PixelIcon } from "./Pixels";
 
 interface Draft {
@@ -40,6 +41,7 @@ interface Draft {
   cv: string;
   url: string;
   links: string[];
+  interviewAt: string;
   /** The history as it will be saved (corrections included), without the stage the new status adds. */
   events: StageEvent[];
   /** Day of the stage the new status adds ("" = not known). Kept apart from `d`, the send date. */
@@ -78,6 +80,7 @@ const fromApp = (a: Application | null, today: string): Draft =>
         cv: "",
         url: "",
         links: [],
+        interviewAt: "",
         events: [],
         eventDate: today,
       };
@@ -99,6 +102,7 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
     note: draft.note.trim(),
     url: cleanUrl(draft.url.trim()),
     links: draft.links,
+    interviewAt: draft.status === "todo" ? "" : draft.interviewAt,
     status: draft.status,
     type: draft.type,
     n: n != null && n >= 0 ? n : null,
@@ -505,6 +509,14 @@ export function EditDialog({
                     Kirjataan hakemuksen historiaan. Valitse päivä, jolloin sait tiedon, jos se ei ollut tänään.
                   </span>
                 </div>
+              )}
+              {draft.status === "int" && (
+                <InterviewField
+                  id="f-int"
+                  value={draft.interviewAt}
+                  min={draft.d}
+                  onChange={(v) => set("interviewAt", v)}
+                />
               )}
               {already && (
                 <p className="hint">
