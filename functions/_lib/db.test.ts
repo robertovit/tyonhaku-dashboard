@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { onRequestPatch, onRequestPut } from "../api/applications/[id]";
+import { SCHEMA } from "../../src/lib/model";
 import type { Env } from "./env";
 
 /** Just enough of D1 for the single-application handlers: a map of id → doc JSON. */
@@ -52,7 +53,7 @@ describe("applications API and the history", () => {
     const oldClientDoc = { schema: 1, d: withHistory.d, org: withHistory.org, status: "no" }; // no `events`
     await call(onRequestPut, db, oldClientDoc);
     expect(stored(rows)).toMatchObject({
-      schema: 2,
+      schema: SCHEMA,
       status: "no",
       events: [
         { status: "int", d: "2026-11-15" },
@@ -77,6 +78,17 @@ describe("applications API and the history", () => {
     const { rows, db } = fakeDb();
     await call(onRequestPut, db, { schema: 1, d: "2026-08-01", org: "Vanha Oy", status: "no" });
     expect(stored(rows).events).toEqual([{ status: "no", d: "" }]);
+  });
+});
+
+describe("fields an older app does not know", () => {
+  it("keeps the stored second links when an app from before them saves", async () => {
+    const doc = { schema: 3, d: "2026-11-03", org: "Esimerkki Oy", status: "todo", url: "https://a.example/1" };
+    const { rows, db } = fakeDb(new Map([["a1", JSON.stringify({ ...doc, links: ["https://b.example/1"] })]]));
+    await call(onRequestPut, db, { ...doc, schema: 2, status: "wait" }); // no `links`
+    expect(stored(rows)).toMatchObject({ status: "wait", links: ["https://b.example/1"] });
+    await call(onRequestPut, db, { ...doc, links: [] }); // removed on purpose by a current app
+    expect(stored(rows).links).toEqual([]);
   });
 });
 

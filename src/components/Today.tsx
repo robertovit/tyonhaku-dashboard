@@ -409,6 +409,14 @@ export function TodoPanel({
                   </a>
                 </>
               )}
+              {t.app.links.map((l, i) => (
+                <span key={l}>
+                  {" · "}
+                  <a href={l} target="_blank" rel="noopener">
+                    {i + 2}. linkki ↗
+                  </a>
+                </span>
+              ))}
             </span>
             <DeadlineChip item={t} />
             {canWrite && (

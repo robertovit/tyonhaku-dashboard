@@ -14,6 +14,7 @@ const COLUMNS: [string, (a: Application) => string | number | null][] = [
   ["Liitteet", (a) => a.att],
   ["CV-versio", (a) => a.cv],
   ["Linkki", (a) => a.url],
+  ["Muut linkit", (a) => a.links.join(" ")],
 ];
 
 const cell = (v: string | number | null) => {

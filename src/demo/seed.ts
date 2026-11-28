@@ -44,7 +44,7 @@ export function demoSeed(today: string): Docs {
     status: string,
     events: { status: string; d: string }[] = [],
   ) => ({
-    schema: 2,
+    schema: 3,
     d,
     end,
     org,

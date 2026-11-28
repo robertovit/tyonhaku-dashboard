@@ -242,6 +242,14 @@ export function LogTable({
                             ilmoitus ↗
                           </a>
                         )}
+                        {a.links.map((l, i) => (
+                          <span key={l}>
+                            {" · "}
+                            <a href={l} target="_blank" rel="noopener">
+                              {i + 2}. linkki ↗
+                            </a>
+                          </span>
+                        ))}
                         {a.note && <span className={`detail${hi ? " hi" : ""}`}>{hi ? `★ ${a.note}` : a.note}</span>}
                         {a.events.length > 0 && (
                           <details className="hist">
@@ -421,6 +429,11 @@ function LogCard({
               Avaa ilmoitus ↗
             </a>
           )}
+          {a.links.map((l, i) => (
+            <a key={l} className="btn sm" href={l} target="_blank" rel="noopener">
+              {i + 2}. linkki ↗
+            </a>
+          ))}
           {canWrite && (
             <button type="button" className="btn sm" onClick={onEdit}>
               Muokkaa tietoja

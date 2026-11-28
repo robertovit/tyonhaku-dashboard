@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adKey, findSameAd } from "./dupes";
+import { adKey, findSameAd, findSimilar, titleSimilarity } from "./dupes";
 
 const key = (u: string) => adKey(u)?.key ?? null;
 
@@ -71,5 +71,80 @@ describe("finding the earlier card", () => {
   it("never matches through a search page", () => {
     const apps = [card("a", "https://esimerkki.fi/ura", "todo", "2026-11-01")];
     expect(findSameAd(apps, "https://esimerkki.fi/ura")).toBeNull();
+  });
+});
+
+describe("the same job on another site (a suggestion)", () => {
+  const today = "2026-11-28";
+  const card = (
+    o: Partial<{
+      id: string;
+      org: string;
+      role: string;
+      url: string;
+      links: string[];
+      end: string;
+      status: string;
+      d: string;
+    }>,
+  ) => ({
+    id: "old",
+    org: "Esimerkki Oy",
+    role: "Data-analyytikko (määräaikainen)",
+    url: "https://ura.esimerkki.fi/avoimet/data-analyytikko",
+    links: [] as string[],
+    end: "",
+    status: "todo",
+    d: "2026-11-20",
+    ...o,
+  });
+  const draft = (o: Partial<{ org: string; role: string; url: string; end: string; d: string }> = {}) => ({
+    org: "Esimerkki Group",
+    role: "Data-analyytikko",
+    url: "https://www.linkedin.com/jobs/view/4012345678",
+    end: "",
+    d: today,
+    ...o,
+  });
+
+  it("suggests the employer's own ad for the LinkedIn one", () => {
+    const s = findSimilar([card({})], draft(), today);
+    expect(s).toMatchObject({ app: { id: "old" }, strength: "likely" });
+    expect(s!.reason).toBe("Sama työnantaja ja sama tehtävänimike, eri sivusto");
+  });
+  it("is weak for two ads with the same title and different numbers on one site", () => {
+    const old = card({
+      role: "Asiakaspalvelija",
+      url: "https://duunitori.fi/tyopaikat/tyo/asiakaspalvelija-1111111",
+      end: "20.12.2026",
+    });
+    const s = findSimilar(
+      [old],
+      draft({
+        role: "Asiakaspalvelija",
+        url: "https://duunitori.fi/tyopaikat/tyo/asiakaspalvelija-2222222",
+        end: "15.1.2027",
+        org: "Esimerkki Oy",
+      }),
+      today,
+    );
+    expect(s).toMatchObject({ strength: "weak" });
+    expect(s!.reason).toMatch(/eri ilmoitusnumero, eri määräaika/);
+  });
+  it("is weak for a job applied to long ago (re-posted)", () => {
+    expect(findSimilar([card({ status: "no", d: "2026-05-01" })], draft(), today)).toMatchObject({ strength: "weak" });
+  });
+  it("needs the same employer and a close title", () => {
+    expect(findSimilar([card({ org: "Muu Oy" })], draft(), today)).toBeNull();
+    expect(findSimilar([card({ role: "Myyntipäällikkö" })], draft(), today)).toBeNull();
+    expect(findSimilar([card({})], draft({ role: "" }), today)).toBeNull();
+  });
+  it("matches the same ad through a card's second link", () => {
+    const old = card({ links: ["https://www.linkedin.com/jobs/view/4012345678"] });
+    expect(findSameAd([old], "https://fi.linkedin.com/jobs/view/4012345678/?trk=x")!.app.id).toBe("old");
+  });
+  it("compares titles without notes like (m/f) or määräaikainen", () => {
+    expect(titleSimilarity("Data-analyytikko (m/f)", "Data-analyytikko, määräaikainen")).toBe(1);
+    expect(titleSimilarity("Junior Data Analyst", "Data Analyst")).toBeCloseTo(2 / 3);
   });
 });

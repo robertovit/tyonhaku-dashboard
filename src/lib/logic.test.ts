@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURE, FIXTURE_TODAY } from "../dev/fixtures";
-import { classifyType, normalize, toDoc } from "./model";
+import { classifyType, normalize, SCHEMA, toDoc } from "./model";
 import { dayDiff, deadlineIso, isoWeek, parseFinDate, waitingSince, weekKey } from "./dates";
 import { followups, funnel, orgRanking, summary, weeklySeries } from "./stats";
 import { badgeWeeks, celebrationFor, gameState, levelFor, XP_RULES, xpForApp, xpParts } from "./game";
@@ -37,9 +37,10 @@ describe("model", () => {
       status: "wait",
       type: "trainee",
       n: null,
-      schema: 2,
+      schema: SCHEMA,
       snoozeUntil: "",
       events: [],
+      links: [],
     });
     expect(normalize("y", { status: "bogus", url: "javascript:alert(1)" }, today)).toMatchObject({
       status: "wait",

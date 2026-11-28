@@ -19,7 +19,7 @@ import {
   type StageEvent,
   type Status,
 } from "../lib/model";
-import { findSameAd, type SameAd } from "../lib/dupes";
+import { findSameAd, findSimilar, siteOf, type SameAd, type Similar } from "../lib/dupes";
 import { cleanUrl } from "../lib/share";
 import { DuplicateAdError, UserFacingError, type AdFields, type Assistant } from "../lib/store";
 import { HistoryBox } from "./History";
@@ -39,6 +39,7 @@ interface Draft {
   att: string;
   cv: string;
   url: string;
+  links: string[];
   /** The history as it will be saved (corrections included), without the stage the new status adds. */
   events: StageEvent[];
   /** Day of the stage the new status adds ("" = not known). Kept apart from `d`, the send date. */
@@ -76,6 +77,7 @@ const fromApp = (a: Application | null, today: string): Draft =>
         att: "",
         cv: "",
         url: "",
+        links: [],
         events: [],
         eventDate: today,
       };
@@ -96,6 +98,7 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
     cv: draft.cv.trim(),
     note: draft.note.trim(),
     url: cleanUrl(draft.url.trim()),
+    links: draft.links,
     status: draft.status,
     type: draft.type,
     n: n != null && n >= 0 ? n : null,
@@ -113,6 +116,8 @@ export interface EditTarget {
   prefill?: Partial<Pick<Draft, "status" | "d" | "url" | "role" | "org" | "eventDate">>;
   /** A note shown at the top of the dialog, e.g. why a shared ad's details could not be read. */
   notice?: string;
+  /** A link to the same ad from another site, offered to be added to this stored card ("Avaa aiempi"). */
+  addLink?: string;
 }
 
 export function EditDialog({
@@ -140,8 +145,8 @@ export function EditDialog({
   onSave: (id: string, doc: ApplicationDoc, label: string, opts?: { separate?: boolean }) => Promise<void>;
   onDelete: (app: Application) => Promise<void>;
   onClose: () => void;
-  /** Opens a stored card in this dialog instead of the new one. */
-  onOpenOther: (app: Application) => void;
+  /** Opens a stored card in this dialog instead of the new one, offering `addLink` for it. */
+  onOpenOther: (app: Application, addLink?: string) => void;
   /** Closes this dialog and marks a stored saved place as applied. */
   onApplyOther: (app: Application) => void;
 }) {
@@ -207,6 +212,17 @@ export function EditDialog({
     return other ? { app: other, reason: "Sama ilmoitus tallennettiin juuri toisella laitteella" } : null;
   }, [app, all, draft.url, refusedFor]);
   const blocked = !!same && !separate;
+  // Not the same link, but maybe the same job (employer and title): a suggestion that never blocks the save.
+  const similar = useMemo(
+    () => (app || same ? null : findSimilar(all, draft, today)),
+    // the draft's other fields do not matter
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app, same, all, draft.org, draft.role, draft.url, draft.end, draft.d, today],
+  );
+  const offerLink =
+    app && target?.addLink && target.addLink !== draft.url && !draft.links.includes(target.addLink)
+      ? target.addLink
+      : "";
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((p) => {
@@ -375,6 +391,26 @@ export function EditDialog({
                   onApply={() => onApplyOther(same.app)}
                 />
               )}
+              {similar && (
+                <SimilarPanel
+                  match={similar}
+                  onOpen={() => onOpenOther(similar.app, draft.url ? cleanUrl(draft.url.trim()) : "")}
+                />
+              )}
+              {offerLink && (
+                <div className="same-ad quiet" role="group" aria-label="Uusi linkki">
+                  <span>
+                    Uusi linkki samaan paikkaan: <b>{siteOf(offerLink) || offerLink}</b>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn sel sm"
+                    onClick={() => setDraft((p) => ({ ...p, links: [...p.links, offerLink] }))}
+                  >
+                    Lisää linkki tälle kortille
+                  </button>
+                </div>
+              )}
               {assistant && (
                 <AiFill key={app?.id ?? "new"} assistant={assistant} openByDefault={!app} onResult={applyAd} />
               )}
@@ -410,6 +446,25 @@ export function EditDialog({
                     value={draft.url}
                     onChange={(e) => set("url", e.target.value)}
                   />
+                  {draft.links.length > 0 && (
+                    <ul className="more-links" aria-label="Muut linkit samaan ilmoitukseen">
+                      {draft.links.map((l) => (
+                        <li key={l}>
+                          <a href={l} target="_blank" rel="noopener">
+                            {siteOf(l) || l} ↗
+                          </a>
+                          <button
+                            type="button"
+                            className="linkbtn"
+                            aria-label={`Poista linkki ${siteOf(l) || l}`}
+                            onClick={() => setDraft((p) => ({ ...p, links: p.links.filter((x) => x !== l) }))}
+                          >
+                            Poista
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {todo ? endField : sentField}
               </div>
@@ -707,6 +762,42 @@ function SameAdPanel({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Mahdollisesti sama paikka": the same employer and a close title, but not the same link. Never blocks: "Avaa
+ * aiempi" opens the stored card (with the new link offered for it), "Tallenna erillisenä" saves this one (a submit
+ * button of the form). A weak
+ * match (signs of a separate job) puts the separate save first.
+ */
+function SimilarPanel({ match, onOpen }: { match: Similar<Application>; onOpen: () => void }) {
+  const a = match.app;
+  const weak = match.strength === "weak";
+  const open = (
+    <button type="button" className={weak ? "btn" : "btn sel"} onClick={onOpen} key="open">
+      Avaa aiempi
+    </button>
+  );
+  const separate = (
+    <button type="submit" className={weak ? "btn sel" : "btn"} key="sep">
+      Tallenna erillisenä
+    </button>
+  );
+  return (
+    <div className={`same-ad${weak ? " weak" : ""}`} role="group" aria-labelledby="similarH">
+      <h3 id="similarH">{weak ? "Samanniminen paikka samalta työnantajalta" : "Mahdollisesti sama paikka"}</h3>
+      <p className="same-card">
+        <b>{a.org}</b>
+        {a.role && <span>· {a.role}</span>}
+        <span className="same-meta">
+          <i className="dot" style={{ background: STATUS[a.status].color }} />
+          {STATUS[a.status].label} · {a.status === "todo" ? `Tallennettu ${fmtDate(a.d)}` : sentLabel(a.d)}
+        </span>
+      </p>
+      <p className="sub">{match.reason}.</p>
+      <div className="same-actions">{weak ? [separate, open] : [open, separate]}</div>
     </div>
   );
 }

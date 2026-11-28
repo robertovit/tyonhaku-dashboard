@@ -1,6 +1,10 @@
+import type { ApplicationDoc } from "../../../src/lib/model";
 import { DUPLICATE_MSG } from "../../../src/lib/store";
 import { cleanDoc, getDoc, readJson, sameAdId, upsert, validId } from "../../_lib/db";
 import { fail, json, type Env } from "../../_lib/env";
+
+/** Fields added after schema 1, kept from the stored document when an older app leaves them out. */
+const KEEP_IF_MISSING: (keyof ApplicationDoc)[] = ["events", "links"];
 
 const idOf = (p: string | string[]) => (Array.isArray(p) ? p[0] : p);
 
@@ -9,11 +13,13 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env, params })
   const id = idOf(params.id);
   if (!validId(id)) return fail("Virheellinen tunniste.", 400);
   const body = await readJson(request);
-  // An installed app from before the history (schema 1) sends no `events`: keep the stored ones, so a status
-  // change from an old cached version does not drop an interview that was already recorded.
-  if (body && typeof body === "object" && !Array.isArray(body) && !("events" in body)) {
-    const cur = await getDoc(env.DB, id);
-    if (cur && Array.isArray(cur.events)) (body as Record<string, unknown>).events = cur.events;
+  // An installed app from before a field existed sends the document without it: keep the stored value, so a save
+  // from an old cached version does not drop an interview already recorded (schema 1: `events`) or a second
+  // link (schema 2: `links`).
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const missing = KEEP_IF_MISSING.filter((k) => !(k in body));
+    const cur = missing.length ? await getDoc(env.DB, id) : null;
+    if (cur) for (const k of missing) if (k in cur) (body as Record<string, unknown>)[k] = cur[k];
   }
   const doc = cleanDoc(body);
   if (!doc) return fail("Virheellinen hakemus.", 400);

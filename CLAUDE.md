@@ -110,8 +110,11 @@ as "LVL 4", the next level's note as "Taso 5 avaa: …".
 ## Data model
 
 `applications/<id>` holds `ApplicationDoc` (see `model.ts`); the goal is `{weekly}`.
-Every document carries `schema` (currently 2). When adding fields: bump `SCHEMA`, give the field a default in
-`normalize()` so old documents keep working, and add it to `toDoc()`.
+Every document carries `schema` (currently 3). When adding fields: bump `SCHEMA`, give the field a default in
+`normalize()` so old documents keep working, add it to `toDoc()`, and to `KEEP_IF_MISSING` in
+`functions/api/applications/[id].ts` so a save from an older installed app keeps it.
+Second links (schema 3): `links` holds more links to the same ad (the employer's page beside a LinkedIn ad), shown as
+"2. linkki" and in the CSV column "Muut linkit".
 The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
 year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
 typed until changed. `todayIso()` is the device's local day (not UTC).
@@ -124,7 +127,7 @@ a schema 1 document one undated event for its current status (an old rejection s
 and always keeps the current status in the history. `lib/history.ts`: `recordStatus` is what every status update
 saves (edit dialog with its day field, the Today quick rejection); taking a stage out (`withoutStage`) is the
 deliberate correction under "Korjaa historiaa" in the dialog. The log row opens the same timeline. The server's
-`PUT` keeps the stored `events` when an older installed app sends a document without them.
+`PUT` keeps the stored `events` (and later fields) when an older installed app sends a document without them.
 Same ad twice (`lib/dupes.ts`): `adKey(url)` is the service's ad number where there is one (LinkedIn, Duunitori,
 Oikotie, Työmarkkinatori, Greenhouse, Lever, Workday, `/jobs/<nro>` sites), else the link without tracking parameters
 (`cleanUrl`, also applied when a card is saved); search and careers pages have no key. A new card in the edit dialog
@@ -132,7 +135,11 @@ shows "Tämä ilmoitus on jo tallessa" (`findSameAd` over saved places and sent 
 aiempi", "Merkitse haetuksi" for a saved place, or "Haen uudelleen: tallenna erillisenä" for a sent one. The server's
 `PUT` of a new id refuses the same ad with 409 `{existing}` unless `?separate=1` (so does the memory store), which
 covers two devices adding it at once; `web.ts` throws `DuplicateAdError` and reloads. Editing a stored card is never
-checked; two devices editing one card: the last save wins (no conflict check yet).
+checked; two devices editing one card: the last save wins (no conflict check yet). Without a link match,
+`findSimilar` (same employer by `squash`, titles alike by words without "(m/f)"/"määräaikainen") shows "Mahdollisesti
+sama paikka", never blocking: "Avaa aiempi" opens the stored card and offers the new link for its `links`
+("Lisää linkki tälle kortille"), "Tallenna erillisenä" saves. The same site with another ad number, another deadline
+or an application sent over 90 days ago make it a lighter "Samanniminen paikka samalta työnantajalta".
 `App.tsx` splits the list: saved ads go to the Tallennetut paikat panel and everything else (game, stats, log,
 follow-ups) only sees sent applications. Open applications (`type: "open"`) are excluded from follow-up reminders.
 

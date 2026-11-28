@@ -411,7 +411,7 @@ export default function App() {
         onSave={saveApp}
         onDelete={removeApp}
         onClose={() => setEdit(null)}
-        onOpenOther={(a) => setEdit({ app: a })}
+        onOpenOther={(a, addLink) => setEdit({ app: a, addLink })}
         onApplyOther={(a) => {
           setEdit(null);
           void openApply(a);
