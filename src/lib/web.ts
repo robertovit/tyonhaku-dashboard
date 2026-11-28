@@ -4,6 +4,8 @@ import type { Backup } from "./backup";
 import { todayIso } from "./dates";
 import { normalize, type ApplicationDoc } from "./model";
 import {
+  DUPLICATE_MSG,
+  DuplicateAdError,
   UserFacingError,
   type AdTitle,
   type ApplicationStore,
@@ -37,11 +39,15 @@ async function call<T>(f: Fetch, path: string, init?: RequestInit): Promise<T> {
     throw new UserFacingError(AUTH_MSG, "auth", true);
   if (!r.ok) {
     let msg = "";
+    let existing = "";
     try {
-      msg = ((await r.json()) as { error?: string }).error ?? "";
+      const body = (await r.json()) as { error?: string; existing?: unknown };
+      msg = body.error ?? "";
+      existing = typeof body.existing === "string" ? body.existing : "";
     } catch {
       /* not JSON */
     }
+    if (r.status === 409 && existing) throw new DuplicateAdError(msg || DUPLICATE_MSG, existing);
     throw new UserFacingError(msg || "Palvelin ei vastannut oikein. Yritä uudelleen.", `http_${r.status}`);
   }
   return (r.status === 204 ? undefined : await r.json()) as T;
@@ -119,10 +125,17 @@ export function webStore(f: Fetch = (...a) => fetch(...a)): ApplicationStore & {
           document.removeEventListener("visibilitychange", onVisible);
       };
     },
-    save: (id, doc) =>
+    save: (id, doc, opts) =>
       write(id, doc, () =>
-        call(f, `/applications/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(doc) }),
-      ),
+        call(f, `/applications/${encodeURIComponent(id)}${opts?.separate ? "?separate=1" : ""}`, {
+          method: "PUT",
+          body: JSON.stringify(doc),
+        }),
+      ).catch((e) => {
+        // the card that is already there may have come from another device: fetch it for the dialog
+        if (e instanceof DuplicateAdError) void load();
+        throw e;
+      }),
     update: (id, patch) => {
       const cur = docs.get(id);
       return write(id, cur ? { ...cur, ...patch } : null, () =>

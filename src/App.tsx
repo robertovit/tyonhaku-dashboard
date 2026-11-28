@@ -106,8 +106,8 @@ export default function App() {
     }
     done(true);
   };
-  const saveApp = async (id: string, doc: ApplicationDoc, label = "") => {
-    await confirmed(label, () => store!.save(id, doc));
+  const saveApp = async (id: string, doc: ApplicationDoc, label = "", opts?: { separate?: boolean }) => {
+    await confirmed(label, () => store!.save(id, doc, opts));
     flash(id);
   };
   const removeApp = (a: Application) => confirmed(deletedLabel(a.status), () => store!.remove(a.id));
@@ -405,11 +405,17 @@ export default function App() {
         target={edit}
         today={today}
         apps={list}
+        all={all}
         goal={goal}
         assistant={canWrite ? (backend?.assistant ?? null) : null}
         onSave={saveApp}
         onDelete={removeApp}
         onClose={() => setEdit(null)}
+        onOpenOther={(a) => setEdit({ app: a })}
+        onApplyOther={(a) => {
+          setEdit(null);
+          void openApply(a);
+        }}
       />
       <StatusDialog
         target={statusFor}

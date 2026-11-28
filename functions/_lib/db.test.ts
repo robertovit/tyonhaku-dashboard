@@ -5,6 +5,7 @@ import type { Env } from "./env";
 /** Just enough of D1 for the single-application handlers: a map of id → doc JSON. */
 function fakeDb(rows = new Map<string, string>()) {
   const prepare = (sql: string) => ({
+    all: async () => ({ results: [...rows].map(([id, doc]) => ({ id, doc })) }),
     bind: (...args: unknown[]) => ({
       first: async () =>
         sql.startsWith("SELECT") && rows.has(args[0] as string) ? { doc: rows.get(args[0] as string) } : null,
@@ -16,11 +17,11 @@ function fakeDb(rows = new Map<string, string>()) {
   });
   return { rows, db: { prepare } as unknown as D1Database };
 }
-const call = (handler: typeof onRequestPut, db: D1Database, body: unknown) =>
+const call = (handler: typeof onRequestPut, db: D1Database, body: unknown, id = "a1", query = "") =>
   handler({
-    request: new Request("https://x/api/applications/a1", { method: "PUT", body: JSON.stringify(body) }),
+    request: new Request(`https://x/api/applications/${id}${query}`, { method: "PUT", body: JSON.stringify(body) }),
     env: { DB: db } as Env,
-    params: { id: "a1" },
+    params: { id },
   } as never);
 const stored = (rows: Map<string, string>) => JSON.parse(rows.get("a1")!);
 
@@ -76,5 +77,34 @@ describe("applications API and the history", () => {
     const { rows, db } = fakeDb();
     await call(onRequestPut, db, { schema: 1, d: "2026-08-01", org: "Vanha Oy", status: "no" });
     expect(stored(rows).events).toEqual([{ status: "no", d: "" }]);
+  });
+});
+
+describe("the same ad twice", () => {
+  const ad = (url: string) => ({ schema: 2, d: "2026-11-28", org: "Esimerkki Oy", status: "todo", url });
+  const first = "https://duunitori.fi/tyopaikat/tyo/analyytikko-esimerkki-oy-1234567?utm_source=x";
+  const again = "https://duunitori.fi/tyopaikat/tyo/analyytikko-esimerkki-oy-1234567?utm_campaign=y";
+
+  it("refuses a new card for an ad that is stored already, naming the stored card", async () => {
+    const { rows, db } = fakeDb(new Map([["a1", JSON.stringify(ad(first))]]));
+    const r = await call(onRequestPut, db, ad(again), "b2");
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ existing: "a1" });
+    expect(rows.has("b2")).toBe(false);
+  });
+  it("stores it when the owner keeps it separate, and never blocks editing the stored card", async () => {
+    const { rows, db } = fakeDb(new Map([["a1", JSON.stringify(ad(first))]]));
+    expect((await call(onRequestPut, db, ad(again), "b2", "?separate=1")).status).toBe(200);
+    expect(rows.has("b2")).toBe(true);
+    expect((await call(onRequestPut, db, { ...ad(first), note: "muokattu" }, "a1")).status).toBe(200);
+  });
+  it("lets the second of two near-simultaneous adds see the first", async () => {
+    const { db } = fakeDb();
+    expect((await call(onRequestPut, db, ad(first), "phone")).status).toBe(200);
+    expect((await call(onRequestPut, db, ad(again), "laptop")).status).toBe(409);
+  });
+  it("does not match through a search page", async () => {
+    const { db } = fakeDb(new Map([["a1", JSON.stringify(ad("https://duunitori.fi/tyopaikat?haku=x"))]]));
+    expect((await call(onRequestPut, db, ad("https://duunitori.fi/tyopaikat?haku=x"), "b2")).status).toBe(200);
   });
 });

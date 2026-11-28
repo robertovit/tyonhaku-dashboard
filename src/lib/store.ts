@@ -14,7 +14,9 @@ export interface ApplicationStore {
   /** False for read-only viewers; null when the platform did not say (try, and handle a refused write). */
   readonly canWrite: boolean | null;
   subscribe(listener: StoreListener): () => void;
-  save(id: string, doc: ApplicationDoc): Promise<void>;
+  /** Stores a document. A new card whose link is an ad already stored is refused with DuplicateAdError, unless
+   *  `separate` (the owner chose to keep it as a card of its own). */
+  save(id: string, doc: ApplicationDoc, opts?: { separate?: boolean }): Promise<void>;
   update(id: string, patch: Partial<ApplicationDoc>): Promise<void>;
   remove(id: string): Promise<void>;
   setGoal(weekly: number): Promise<void>;
@@ -59,6 +61,17 @@ export class UserFacingError extends Error {
     super(message);
   }
 }
+
+/** A new card was refused because the same ad is stored already (perhaps just now from another device). */
+export class DuplicateAdError extends UserFacingError {
+  constructor(
+    message: string,
+    readonly existing: string,
+  ) {
+    super(message, "duplicate");
+  }
+}
+export const DUPLICATE_MSG = "Sama ilmoitus on jo tallessa.";
 
 export interface Backend {
   store: ApplicationStore | null;

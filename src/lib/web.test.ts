@@ -3,7 +3,7 @@ import { orgFromUrl, parseShare, splitAdTitle } from "./share";
 import { parseBackup, toBackup } from "./backup";
 import { normalize, type Application } from "./model";
 import { adTitle, webStore } from "./web";
-import { UserFacingError } from "./store";
+import { DuplicateAdError, UserFacingError } from "./store";
 
 describe("share target", () => {
   it("takes the link from url or from the text, and the title", () => {
@@ -180,6 +180,28 @@ describe("web store", () => {
     await tick();
     await expect(store.remove("a1")).rejects.toThrow("Virheellinen hakemus.");
     expect(seen.at(-1)?.apps.map((a) => a.id)).toEqual(["a1"]);
+  });
+  it("turns a refused duplicate into DuplicateAdError, rolls back and fetches the other device's card", async () => {
+    const calls: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url === "/api/applications" && !init?.method)
+        return new Response(JSON.stringify({ items: [{ id: "a1", doc }] }), { status: 200 });
+      if (url === "/api/settings/goal") return new Response(JSON.stringify({ weekly: 5 }), { status: 200 });
+      if (url.includes("separate=1")) return new Response("{}", { status: 200 });
+      return new Response(JSON.stringify({ error: "Sama ilmoitus on jo tallessa.", existing: "a1" }), { status: 409 });
+    }) as unknown as typeof fetch;
+    const store = webStore(f);
+    const { seen } = listen(store);
+    await tick();
+    const err = await store.save("b2", doc).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(DuplicateAdError);
+    expect((err as DuplicateAdError).existing).toBe("a1");
+    expect(seen.at(-1)?.apps.map((a) => a.id)).toEqual(["a1"]);
+    await tick();
+    expect(calls.filter((c) => c === "GET /api/applications")).toHaveLength(2);
+    await store.save("b2", doc, { separate: true });
+    expect(calls).toContain("PUT /api/applications/b2?separate=1");
   });
   it("reports an expired login", async () => {
     const store = webStore(server({ authLost: true }).f);

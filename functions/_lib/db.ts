@@ -2,6 +2,7 @@
 // normalize()/toDoc() define the shape; tables are created on first use (no migration step needed).
 import { normalize, toDoc, type ApplicationDoc } from "../../src/lib/model";
 import { validId } from "../../src/lib/backup";
+import { findSameAd } from "../../src/lib/dupes";
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS applications (id TEXT PRIMARY KEY, doc TEXT NOT NULL, updated_at TEXT NOT NULL)",
@@ -37,6 +38,16 @@ export const upsert = (db: D1Database, id: string, doc: ApplicationDoc) =>
 export async function getDoc(db: D1Database, id: string): Promise<ApplicationDoc | null> {
   const row = await db.prepare("SELECT doc FROM applications WHERE id = ?1").bind(id).first<{ doc: string }>();
   return row ? (JSON.parse(row.doc) as ApplicationDoc) : null;
+}
+
+/** The id of a stored card whose link is the same ad as `url` (see lib/dupes.ts), or "". */
+export async function sameAdId(db: D1Database, url: string): Promise<string> {
+  const { results } = await db.prepare("SELECT id, doc FROM applications").all<{ id: string; doc: string }>();
+  const cards = results.map((r) => {
+    const d = JSON.parse(r.doc) as Partial<ApplicationDoc>;
+    return { id: r.id, url: d.url ?? "", status: d.status ?? "", d: d.d ?? "" };
+  });
+  return findSameAd(cards, url)?.app.id ?? "";
 }
 
 export async function readJson(req: Request): Promise<unknown> {

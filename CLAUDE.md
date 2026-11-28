@@ -122,6 +122,14 @@ and always keeps the current status in the history. `lib/history.ts`: `recordSta
 saves (edit dialog with its day field, the Today quick rejection); taking a stage out (`withoutStage`) is the
 deliberate correction under "Korjaa historiaa" in the dialog. The log row opens the same timeline. The server's
 `PUT` keeps the stored `events` when an older installed app sends a document without them.
+Same ad twice (`lib/dupes.ts`): `adKey(url)` is the service's ad number where there is one (LinkedIn, Duunitori,
+Oikotie, Työmarkkinatori, Greenhouse, Lever, Workday, `/jobs/<nro>` sites), else the link without tracking parameters
+(`cleanUrl`, also applied when a card is saved); search and careers pages have no key. A new card in the edit dialog
+shows "Tämä ilmoitus on jo tallessa" (`findSameAd` over saved places and sent applications) and is not saved: "Avaa
+aiempi", "Merkitse haetuksi" for a saved place, or "Haen uudelleen: tallenna erillisenä" for a sent one. The server's
+`PUT` of a new id refuses the same ad with 409 `{existing}` unless `?separate=1` (so does the memory store), which
+covers two devices adding it at once; `web.ts` throws `DuplicateAdError` and reloads. Editing a stored card is never
+checked; two devices editing one card: the last save wins (no conflict check yet).
 `App.tsx` splits the list: saved ads go to the Tallennetut paikat panel and everything else (game, stats, log,
 follow-ups) only sees sent applications. Open applications (`type: "open"`) are excluded from follow-up reminders.
 

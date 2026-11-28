@@ -1540,6 +1540,54 @@ dialog.dlg::backdrop {
   border-radius: 6px;
   font-size: 14px;
 }
+.same-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--warm);
+  border-radius: 6px;
+  background: var(--inset);
+}
+.same-ad:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.same-ad.quiet {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-color: var(--line);
+  font-size: 14px;
+}
+.same-ad h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--warm-ink);
+}
+.same-ad p {
+  margin: 0;
+}
+.same-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: baseline;
+}
+.same-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.same-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
 .ai {
   background: var(--inset);
   border: 2px dashed var(--line);

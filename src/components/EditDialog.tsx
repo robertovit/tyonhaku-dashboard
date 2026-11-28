@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTINUOUS, deadlineFromAd, finDate, fmtDate, longDate, readDeadline, weekKey } from "../lib/dates";
 import { gameState, statusGain, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
-import { editSavedLabel } from "../lib/labels";
+import { editSavedLabel, sentLabel } from "../lib/labels";
 import {
   classifyType,
   isStage,
@@ -19,7 +19,9 @@ import {
   type StageEvent,
   type Status,
 } from "../lib/model";
-import { UserFacingError, type AdFields, type Assistant } from "../lib/store";
+import { findSameAd, type SameAd } from "../lib/dupes";
+import { cleanUrl } from "../lib/share";
+import { DuplicateAdError, UserFacingError, type AdFields, type Assistant } from "../lib/store";
 import { HistoryBox } from "./History";
 import { PixelIcon } from "./Pixels";
 
@@ -93,7 +95,7 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
     att: draft.att.trim(),
     cv: draft.cv.trim(),
     note: draft.note.trim(),
-    url: draft.url.trim(),
+    url: cleanUrl(draft.url.trim()),
     status: draft.status,
     type: draft.type,
     n: n != null && n >= 0 ? n : null,
@@ -117,21 +119,31 @@ export function EditDialog({
   target,
   today,
   apps,
+  all,
   goal,
   assistant,
   onSave,
   onDelete,
   onClose,
+  onOpenOther,
+  onApplyOther,
 }: {
   target: EditTarget | null;
   today: string;
+  /** Sent applications (the XP preview). */
   apps: Application[];
+  /** Every stored card, saved places too: where the same ad is looked for. */
+  all: Application[];
   goal: number;
   assistant: Assistant | null;
   /** `label` names the save in the message ("Ilmoitus tallennettu"). */
-  onSave: (id: string, doc: ApplicationDoc, label: string) => Promise<void>;
+  onSave: (id: string, doc: ApplicationDoc, label: string, opts?: { separate?: boolean }) => Promise<void>;
   onDelete: (app: Application) => Promise<void>;
   onClose: () => void;
+  /** Opens a stored card in this dialog instead of the new one. */
+  onOpenOther: (app: Application) => void;
+  /** Closes this dialog and marks a stored saved place as applied. */
+  onApplyOther: (app: Application) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Draft>(() => fromApp(null, today));
@@ -144,12 +156,20 @@ export function EditDialog({
   const [more, setMore] = useState(false);
   const firstField = useRef<HTMLInputElement>(null);
   const nField = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  /** The owner keeps a new card for an ad that is stored already (applying again to a re-posted ad). */
+  const [separate, setSeparate] = useState(false);
+  /** The server refused the new card: the same ad was stored meanwhile (perhaps from another device). */
+  const [refusedFor, setRefusedFor] = useState("");
+  const shown = useRef<EditTarget | null>(null);
   const app = target?.app ?? null;
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (target && !d.open) {
+    // a new target, also while open ("Avaa aiempi" moves the dialog to the stored card)
+    if (target && target !== shown.current) {
+      shown.current = target;
       const draft = { ...fromApp(target.app, today), ...target.prefill };
       // A new entry with a prefilled employer or role (a shared ad) gets its type from them, as when typing.
       if (!target.app && (target.prefill?.org || target.prefill?.role))
@@ -158,10 +178,12 @@ export function EditDialog({
       setFilled(new Set());
       setError("");
       setArmedDelete(false);
+      setSeparate(false);
+      setRefusedFor("");
       setTypeTouched(!!target.app);
       // open for a stored application, and for "Lisää muut tiedot" when marking a saved place as applied
       setMore(!!target.app && (target.app.status !== "todo" || target.prefill?.status === "wait"));
-      d.showModal();
+      if (!d.open) d.showModal();
       setTimeout(
         () =>
           (target.app && target.app.status !== "todo" && target.prefill?.status !== "wait"
@@ -170,8 +192,21 @@ export function EditDialog({
           )?.focus(),
         0,
       );
-    } else if (!target && d.open) d.close();
+    } else if (!target) {
+      shown.current = null;
+      if (d.open) d.close();
+    }
   }, [target, today]);
+
+  // A new card whose link is an ad stored already: shown before a second card is saved.
+  const same = useMemo(() => {
+    if (app) return null;
+    const found = findSameAd(all, draft.url);
+    if (found) return found;
+    const other = refusedFor ? all.find((a) => a.id === refusedFor) : undefined;
+    return other ? { app: other, reason: "Sama ilmoitus tallennettiin juuri toisella laitteella" } : null;
+  }, [app, all, draft.url, refusedFor]);
+  const blocked = !!same && !separate;
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((p) => {
@@ -232,6 +267,15 @@ export function EditDialog({
     if (n != null && !(n >= 0)) return fail("Hakijoiden määrän pitää olla luku.", "n");
     const url = draft.url.trim();
     if (url && !/^https?:\/\//.test(url)) return fail("Linkin pitää alkaa https://", "url");
+    if (blocked) {
+      setError(
+        same.app.status === "todo"
+          ? "Ilmoitus on jo tallennetuissa paikoissa. Avaa aiempi kortti tai merkitse se haetuksi."
+          : "Ilmoitus on jo hakulokissa. Avaa aiempi kortti tai tallenna uusi haku erillisenä.",
+      );
+      panelRef.current?.focus();
+      return;
+    }
     const events = recordStatus(draft.events, draft.status, draft.eventDate);
     const early = events.find((e) => e.d && e.d < draft.d);
     if (early)
@@ -240,9 +284,15 @@ export function EditDialog({
     setSaving(true);
     setError("");
     try {
-      await onSave(app?.id ?? newId(draft.d, doc.org, doc.role), doc, editSavedLabel(app, doc.status));
+      await onSave(app?.id ?? newId(draft.d, doc.org, doc.role), doc, editSavedLabel(app, doc.status), { separate });
       onClose();
     } catch (err) {
+      if (err instanceof DuplicateAdError) {
+        setRefusedFor(err.existing);
+        setError("");
+        setTimeout(() => panelRef.current?.focus(), 0);
+        return;
+      }
       setError(err instanceof UserFacingError ? err.message : "Tallennus epäonnistui. Yritä uudelleen.");
     } finally {
       setSaving(false);
@@ -311,6 +361,19 @@ export function EditDialog({
                 <p className="dlg-notice" role="status">
                   {target.notice}
                 </p>
+              )}
+              {same && (
+                <SameAdPanel
+                  ref={panelRef}
+                  match={same}
+                  separate={separate}
+                  onSeparate={(v) => {
+                    setSeparate(v);
+                    setError("");
+                  }}
+                  onOpen={() => onOpenOther(same.app)}
+                  onApply={() => onApplyOther(same.app)}
+                />
               )}
               {assistant && (
                 <AiFill key={app?.id ?? "new"} assistant={assistant} openByDefault={!app} onResult={applyAd} />
@@ -579,6 +642,66 @@ function DeadlineField({
         {v.kind !== "none" && (
           <button type="button" className="linkbtn" onClick={() => onChange("")}>
             Tyhjennä
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Tämä ilmoitus on jo tallessa": the stored card with its status, its day and why it matched. A saved place is
+ * opened or marked applied; for a sent application a new card can still be kept separate (applying again).
+ */
+function SameAdPanel({
+  ref,
+  match,
+  separate,
+  onSeparate,
+  onOpen,
+  onApply,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  match: SameAd<Application>;
+  separate: boolean;
+  onSeparate: (v: boolean) => void;
+  onOpen: () => void;
+  onApply: () => void;
+}) {
+  const a = match.app;
+  const todo = a.status === "todo";
+  if (separate)
+    return (
+      <div className="same-ad quiet" ref={ref} tabIndex={-1} role="status">
+        <span>Tallennetaan uutena hakuna, aiempi kortti säilyy ennallaan.</span>
+        <button type="button" className="linkbtn" onClick={() => onSeparate(false)}>
+          Peru
+        </button>
+      </div>
+    );
+  return (
+    <div className="same-ad" ref={ref} tabIndex={-1} role="group" aria-labelledby="sameH">
+      <h3 id="sameH">Tämä ilmoitus on jo tallessa</h3>
+      <p className="same-card">
+        <b>{a.org}</b>
+        {a.role && <span>· {a.role}</span>}
+        <span className="same-meta">
+          <i className="dot" style={{ background: STATUS[a.status].color }} />
+          {STATUS[a.status].label} · {todo ? `Tallennettu ${fmtDate(a.d)}` : sentLabel(a.d)}
+        </span>
+      </p>
+      <p className="sub">{match.reason}.</p>
+      <div className="same-actions">
+        <button type="button" className="btn sel" onClick={onOpen}>
+          Avaa aiempi
+        </button>
+        {todo ? (
+          <button type="button" className="btn" onClick={onApply}>
+            Merkitse haetuksi
+          </button>
+        ) : (
+          <button type="button" className="linkbtn" onClick={() => onSeparate(true)}>
+            Haen uudelleen: tallenna erillisenä
           </button>
         )}
       </div>
