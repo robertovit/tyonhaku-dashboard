@@ -90,8 +90,10 @@ Tänään: character with the worn shield and three meter lines, "Tallennetut pa
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
-one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download and shows
-cards on a phone and a table on wider screens (same rows, order and filter).
+one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download (always everything), a text search
+over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
+the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
+wider screens (same rows, order and filter).
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
 `recordStatus` like the edit dialog) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
 list that opened one can move focus after a save. Every save goes through `confirmed()` in App: a label to `arm()`

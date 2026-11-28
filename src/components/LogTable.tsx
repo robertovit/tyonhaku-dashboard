@@ -3,6 +3,7 @@ import { dayDiff, fmtDate, waitingSince } from "../lib/dates";
 import { xpForApp } from "../lib/game";
 import { hadInterview } from "../lib/history";
 import { appsText, sentLabel, waitLabel } from "../lib/labels";
+import { logRows, matchesQuery } from "../lib/search";
 import { STATUS, TYPES, type Application, type Status } from "../lib/model";
 import { countBy, FOLLOWUP_DAYS } from "../lib/stats";
 import { PHONE, useMedia } from "../hooks/useMedia";
@@ -61,10 +62,15 @@ export function LogTable({
   const [stored, setFilter] = useState<Filter>(load);
   const [all, setAll] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
+  /** Text search over employer and role; kept for this visit only. */
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
   const noteRef = useRef<HTMLParagraphElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const filter: Filter = stored !== "all" && !present.includes(stored) ? "all" : stored;
-  const counts = countBy(apps);
+  // the chips count the search's hits, so it shows where they are
+  const hits = searching ? apps.filter((a) => matchesQuery(a, query)) : apps;
+  const counts = countBy(hits);
   const choose = (f: Filter) => {
     setFilter(f);
     setSaved(null);
@@ -74,8 +80,8 @@ export function LogTable({
       /* per-viewer convenience only */
     }
   };
-  const rows = apps.filter((a) => filter === "all" || a.status === filter).sort((a, b) => b.d.localeCompare(a.d));
-  const shown = all ? rows : rows.slice(0, FIRST_ROWS);
+  const rows = logRows(apps, filter, query);
+  const shown = all || searching ? rows : rows.slice(0, FIRST_ROWS);
 
   const statusFor = async (a: Application) => {
     const s = await onStatus(a);
@@ -99,6 +105,7 @@ export function LogTable({
   const showSaved = () => {
     if (!saved) return;
     const id = saved.id;
+    setQuery("");
     choose("all");
     setAll(true);
     requestAnimationFrame(() =>
@@ -123,11 +130,32 @@ export function LogTable({
           {filter !== "all" && <span className="sub">Lataus sisältää kaikki, ei vain suodatettuja.</span>}
         </div>
       )}
+      <div className="log-search">
+        <input
+          type="search"
+          id="log-q"
+          aria-label="Hae työnantajaa tai tehtävää"
+          placeholder="Hae työnantajaa tai tehtävää"
+          enterKeyHint="search"
+          autoComplete="off"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSaved(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && query) {
+              e.preventDefault();
+              setQuery("");
+            } else if (e.key === "Enter") e.currentTarget.blur(); // closes the phone keyboard
+          }}
+        />
+      </div>
       <div className="filters" role="group" aria-label="Suodata tilan mukaan">
         {(["all", ...present] as Filter[]).map((k) => (
           <button type="button" key={k} className="chip" aria-pressed={filter === k} onClick={() => choose(k)}>
             {k !== "all" && <i className="dot" style={{ background: STATUS[k].color }} />}
-            {k === "all" ? "Kaikki" : STATUS[k].label} <b>{k === "all" ? apps.length : counts[k]}</b>
+            {k === "all" ? "Kaikki" : STATUS[k].label} <b>{k === "all" ? hits.length : counts[k]}</b>
           </button>
         ))}
       </div>
@@ -144,6 +172,30 @@ export function LogTable({
           </>
         )}
       </p>
+      {searching && !rows.length && (
+        <div className="log-empty" role="status">
+          <p>
+            Ei osumia haulle ”{query.trim()}”{filter !== "all" ? ` tilassa ${STATUS[filter as Status].label}` : ""}.
+          </p>
+          <div className="log-empty-actions">
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                setQuery("");
+                document.getElementById("log-q")?.focus();
+              }}
+            >
+              Tyhjennä haku
+            </button>
+            {filter !== "all" && hits.length > 0 && (
+              <button type="button" className="btn sm" onClick={() => choose("all")}>
+                Hae kaikista tiloista
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div ref={listRef}>
         {phone ? (
           <ul className="log-cards">
@@ -257,7 +309,7 @@ export function LogTable({
           </div>
         )}
       </div>
-      {rows.length > FIRST_ROWS && (
+      {!searching && rows.length > FIRST_ROWS && (
         <button type="button" className="btn more" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki ${rows.length}`}
         </button>
