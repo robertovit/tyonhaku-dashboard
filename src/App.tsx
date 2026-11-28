@@ -13,7 +13,7 @@ import { useGear } from "./hooks/useGear";
 import { useToast } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, isoWeek, todayIso, weekday } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
-import { appsText, savedText } from "./lib/labels";
+import { appsText, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, summary, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
 import { toCsv } from "./lib/csv";
@@ -70,7 +70,7 @@ export default function App() {
     [all, today],
   );
   const game = useMemo(() => (apps ? gameState(list, goal, today) : null), [apps, list, goal, today]);
-  const { arm, celebration } = useCelebration(game, pending);
+  const { arm, done, celebration } = useCelebration(game, pending);
   useEffect(() => {
     if (!celebration) return;
     const { title, text, shield, post } = celebration;
@@ -95,17 +95,26 @@ export default function App() {
       throw e;
     }
   };
-  /** `label` names the save in the XP message ("Merkitty haetuksi"). */
-  const saveApp = async (id: string, doc: ApplicationDoc, label = "") => {
+  /** Runs a write; the save message (with `label`, e.g. "Merkitty haetuksi") shows once the server accepted it. */
+  const confirmed = async (label: string, write: () => Promise<void>) => {
     arm(label);
-    await store!.save(id, doc);
+    try {
+      await write();
+    } catch (e) {
+      done(false);
+      throw e;
+    }
+    done(true);
+  };
+  const saveApp = async (id: string, doc: ApplicationDoc, label = "") => {
+    await confirmed(label, () => store!.save(id, doc));
     flash(id);
   };
+  const removeApp = (a: Application) => confirmed(deletedLabel(a.status), () => store!.remove(a.id));
   /** A quick update from the Today lists; resolves to whether it was saved. */
   const patch = (a: Application, p: Partial<ApplicationDoc>, label = "") =>
     guard(async () => {
-      arm(label);
-      await store!.update(a.id, { ...p, updatedAt: new Date().toISOString() });
+      await confirmed(label, () => store!.update(a.id, { ...p, updatedAt: new Date().toISOString() }));
       flash(a.id);
     }).then(
       () => true,
@@ -399,7 +408,7 @@ export default function App() {
         goal={goal}
         assistant={canWrite ? (backend?.assistant ?? null) : null}
         onSave={saveApp}
-        onDelete={(id) => store!.remove(id)}
+        onDelete={removeApp}
         onClose={() => setEdit(null)}
       />
       <StatusDialog

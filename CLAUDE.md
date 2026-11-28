@@ -94,8 +94,10 @@ one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki
 cards on a phone and a table on wider screens (same rows, order and filter).
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
 `recordStatus` like the edit dialog) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
-list that opened one can move focus after a save. Saves pass a label to `arm()`, and the celebration toast reads
-"Merkitty haetuksi · +33 XP". The edit dialog keeps the extra fields under "Lisätiedot" (opened automatically for a
+list that opened one can move focus after a save. Every save goes through `confirmed()` in App: a label to `arm()`
+(`lib/labels.ts`: "Ilmoitus tallennettu", "Hakemus kirjattu", "Muutokset tallennettu", `SAVED_AS` for status
+updates, "Paikka poistettu"), then `done(ok)` when the write settles. The toast reads "Merkitty haetuksi · +33 XP",
+or the label alone when nothing was gained. The edit dialog keeps the extra fields under "Lisätiedot" (opened automatically for a
 stored application, a field with an error or one filled by the assistant). On a phone dialogs are full screen with
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
@@ -153,8 +155,8 @@ Varusteet view shows the shields, the post series (the application milestones `A
 verkko; the shields replace "Sinnikäs") and earned badges under "Aiemmat merkit" (`ARCHIVED_BADGES`: Kymmenen
 yhdessä päivässä, Isoja vesiä and the outcome badges; still earnable, shown only once earned, never announced); all
 stay in `GameState.badges`. `celebrationWatch`
-compares only confirmed states (no write pending) after `arm()`, so a failed save and the first load celebrate
-nothing; a badge opened by a save with no XP (a send date corrected into another week) is the title
+shows a message only once the server accepted the save (`done(true)`) and the confirmed state (no write pending)
+has arrived, in either order, so a failed save and the first load celebrate nothing; a badge opened by a save with no XP (a send date corrected into another week) is the title
 ("Uusi merkki: Oma tahti"); a rejection never gets confetti, and a newly opened shield comes with "Ota käyttöön" in the toast.
 
 ## Later: Claude fill in the web app
@@ -162,6 +164,23 @@ nothing; a badge opened by a save with no XP (a send date corrected into another
 Not built yet (the owner decided to wait). Plan: `functions/api/fill.ts` calls the Anthropic API with a Pages
 secret `ANTHROPIC_API_KEY`, builds the prompt with `adPrompt()` and cleans the answer with `toAdFields()`
 (`src/lib/adPrompt.ts`); add an `Assistant` in `web.ts` that posts the ad text (or image) to `/api/fill`. The dialog's fill box appears as soon as `assistant` is set.
+
+## Later: push reminders for deadlines
+
+Not built yet (the owner decided to wait). Scope: an optional phone notification once, the day before the deadline,
+while the place is still in Tallennetut paikat; tapping it opens the place (`/?open=<id>#tanaan`). Findings:
+
+- Pages Functions have no Cron Triggers. A small separate Worker with a daily cron (UTC) bound to the same D1 would
+  do it (or the whole app moves to Workers with static assets).
+- Web Push: VAPID keys as secrets (never in the repo); payload encryption (RFC 8291) and the VAPID JWT with
+  WebCrypto, since Node's `web-push` does not run in Workers; push and notificationclick handlers added to the
+  service worker (`workbox.importScripts`).
+- Sending: each day the Worker reads the current data (`todo`, deadline tomorrow in Europe/Helsinki) and keeps a log
+  `push_sent(app_id, deadline)`, so a changed deadline reminds once more and marking applied or deleting needs no
+  scheduling of its own; a 404/410 from the push service removes the subscription.
+- Permission only from a tap in Tallennetut paikat, never on load; iOS needs the app installed to the Home Screen
+  (16.4+). Without permission, and in the demo (no service worker, no server), the Today deadline chip is the reminder.
+- A lighter alternative: "Lisää kalenteriin" (.ics), which needs no server but cannot know the place was applied for.
 
 ## Conventions
 

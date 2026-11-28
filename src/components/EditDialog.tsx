@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtDate, weekKey } from "../lib/dates";
 import { gameState, statusGain, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
+import { editSavedLabel } from "../lib/labels";
 import {
   classifyType,
   isStage,
@@ -127,8 +128,9 @@ export function EditDialog({
   apps: Application[];
   goal: number;
   assistant: Assistant | null;
-  onSave: (id: string, doc: ApplicationDoc) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
+  /** `label` names the save in the message ("Ilmoitus tallennettu"). */
+  onSave: (id: string, doc: ApplicationDoc, label: string) => Promise<void>;
+  onDelete: (app: Application) => Promise<void>;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -238,7 +240,7 @@ export function EditDialog({
     setSaving(true);
     setError("");
     try {
-      await onSave(app?.id ?? newId(draft.d, doc.org, doc.role), doc);
+      await onSave(app?.id ?? newId(draft.d, doc.org, doc.role), doc, editSavedLabel(app, doc.status));
       onClose();
     } catch (err) {
       setError(err instanceof UserFacingError ? err.message : "Tallennus epäonnistui. Yritä uudelleen.");
@@ -251,7 +253,7 @@ export function EditDialog({
     if (!app) return;
     if (!armedDelete) return setArmedDelete(true);
     try {
-      await onDelete(app.id);
+      await onDelete(app);
       onClose();
     } catch (err) {
       setError(err instanceof UserFacingError ? err.message : "Poisto epäonnistui. Yritä uudelleen.");

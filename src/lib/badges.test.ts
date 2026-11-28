@@ -10,6 +10,7 @@ import {
   EFFORT_BADGES,
   gameState,
 } from "./game";
+import { deletedLabel, editSavedLabel } from "./labels";
 import { normalize, type Application } from "./model";
 
 const app = (id: string, d: string, more: Record<string, unknown> = {}): Application =>
@@ -131,5 +132,53 @@ describe("feedback for a badge without XP", () => {
     const c = celebrationFor(before, after, "Merkitty haetuksi")!;
     expect(c.title).toBe("Merkitty haetuksi · +10 XP");
     expect(c.text).toContain("Uusi saavutus: Oma tahti");
+  });
+});
+
+describe("save message", () => {
+  const sent = [app("a", "2026-11-23")];
+  const g0 = gameState(sent, 5, "2026-11-28");
+  it("names a save that gains nothing, once the server accepted it and the state came", () => {
+    const watch = celebrationWatch(() => 0);
+    watch.see(g0, false);
+    watch.arm("Ilmoitus tallennettu");
+    // a saved place does not change the game: the same numbers in a new state
+    expect(watch.see(gameState(sent, 5, "2026-11-28"), true)).toBeNull();
+    expect(watch.done(true)).toBeNull(); // the confirmed state has not come yet
+    expect(watch.see(gameState(sent, 5, "2026-11-28"), false)).toMatchObject({
+      title: "Ilmoitus tallennettu",
+      text: "",
+      confetti: 0,
+    });
+  });
+  it("waits for the server when the confirmed state comes first", () => {
+    const watch = celebrationWatch(() => 0);
+    watch.see(g0, false);
+    watch.arm("Hakemus kirjattu");
+    expect(watch.see(gameState([...sent, app("b", "2026-11-27")], 5, "2026-11-28"), false)).toBeNull();
+    expect(watch.done(true)).toMatchObject({ title: "Hakemus kirjattu · +10 XP" });
+  });
+  it("shows nothing for a failed save", () => {
+    const watch = celebrationWatch(() => 0);
+    watch.see(g0, false);
+    watch.arm("Muutokset tallennettu");
+    expect(watch.see(gameState(sent, 5, "2026-11-28"), false)).toBeNull(); // rolled back
+    expect(watch.done(false)).toBeNull();
+    expect(watch.see(gameState(sent, 5, "2026-11-28"), false)).toBeNull();
+  });
+  it("says nothing for an unlabelled save that gained nothing", () => {
+    const watch = celebrationWatch(() => 0);
+    watch.see(g0, false);
+    watch.arm();
+    watch.see(gameState(sent, 5, "2026-11-28"), false);
+    expect(watch.done(true)).toBeNull();
+  });
+  it("names edit dialog saves", () => {
+    expect(editSavedLabel(null, "todo")).toBe("Ilmoitus tallennettu");
+    expect(editSavedLabel(null, "wait")).toBe("Hakemus kirjattu");
+    expect(editSavedLabel({ status: "todo" }, "wait")).toBe("Merkitty haetuksi");
+    expect(editSavedLabel({ status: "wait" }, "no")).toBe("Hylkäys kirjattu");
+    expect(editSavedLabel({ status: "wait" }, "wait")).toBe("Muutokset tallennettu");
+    expect(deletedLabel("todo")).toBe("Paikka poistettu");
   });
 });

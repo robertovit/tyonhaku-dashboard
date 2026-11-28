@@ -443,27 +443,54 @@ export function celebrationFor(before: GameState, after: GameState, saved = ""):
 
 export const ARM_WINDOW_MS = 8000;
 /**
- * Celebrates only changes the viewer caused: arm() right before a save; the next confirmed game state (no write
- * pending) within a few seconds is compared with the last confirmed one. A failed save is rolled back before it
- * is confirmed, so it celebrates nothing; earlier data seen on the first load is never celebrated.
+ * Celebrates only changes the viewer caused: arm() right before a save and done() when it settles. Once the server
+ * has accepted the save (done(true)) and the confirmed game state (no write pending) has arrived, in either order,
+ * it is compared with the confirmed state from before the save. A failed save (done(false)) shows nothing; earlier
+ * data seen on the first load is never celebrated. A labelled save that gained nothing gets the label alone.
  */
 export function celebrationWatch(now: () => number = Date.now) {
   let prev: GameState | null = null;
+  // the save in progress: the confirmed state when it started, and what is known of it so far
+  let armed = false;
   let armedAt = 0;
   let saved = "";
+  let base: GameState | null = null;
+  let ok = false;
+  let after: GameState | null = null;
+  const fire = (): Celebration | null => {
+    if (!armed || !ok || !after) return null;
+    const fresh = now() - armedAt <= ARM_WINDOW_MS;
+    const [b, a, label] = [base, after, saved];
+    armed = false;
+    if (!fresh || !b) return null;
+    // a save that gains nothing still says that it was saved
+    return celebrationFor(b, a, label) ?? (label ? { title: label, text: "", confetti: 0, newBadges: [] } : null);
+  };
   return {
-    /** `label` names the save in the message, e.g. "Merkitty haetuksi". */
+    /** Call right before a save; `label` names it in the message, e.g. "Merkitty haetuksi". */
     arm(label = "") {
+      armed = true;
       armedAt = now();
       saved = label;
+      base = prev;
+      ok = false;
+      after = null;
+    },
+    /** Call when the save's promise settles: true once the server accepted it, false when it failed. */
+    done(accepted: boolean): Celebration | null {
+      if (!accepted) {
+        armed = false;
+        return null;
+      }
+      ok = true;
+      return fire();
     },
     see(game: GameState, pending: boolean): Celebration | null {
       if (pending) return null;
-      const before = prev;
       prev = game;
-      if (!before || !armedAt || now() - armedAt > ARM_WINDOW_MS) return null;
-      armedAt = 0;
-      return celebrationFor(before, game, saved);
+      if (!armed || game === base) return null; // the same state again, not the save's result
+      after = game;
+      return fire();
     },
   };
 }

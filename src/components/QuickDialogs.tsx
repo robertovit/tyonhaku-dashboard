@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { gameState, statusGain } from "../lib/game";
 import { recordStatus } from "../lib/history";
-import { sentLabel } from "../lib/labels";
+import { SAVED_AS, sentLabel } from "../lib/labels";
 import { isStage, normalize, STATUS, toDoc, type Application, type ApplicationDoc, type Status } from "../lib/model";
 import { UserFacingError } from "../lib/store";
 import { Timeline } from "./History";
@@ -62,14 +62,6 @@ function Head({ title, name, onCancel }: { title: string; name: string; onCancel
 
 const appName = (a: Application) => (a.role ? `${a.role} · ${a.org}` : a.org);
 const STATUS_CHOICES: Status[] = ["int", "offer", "no", "wait"];
-/** What the XP message calls each status update. */
-const SAVED_AS: Record<Status, string> = {
-  no: "Hylkäys kirjattu",
-  int: "Haastattelu kirjattu",
-  offer: "Tarjous kirjattu",
-  wait: "Tila päivitetty",
-  todo: "Tila päivitetty",
-};
 
 export interface StatusTarget {
   app: Application;
