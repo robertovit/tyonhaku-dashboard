@@ -18,7 +18,7 @@ export const SCHEMA = 2;
 export interface ApplicationDoc {
   schema: number;
   d: string; // applied, YYYY-MM-DD
-  end: string; // deadline as typed, e.g. "31.10." or "jatkuva haku"
+  end: string; // deadline: "31.1.2027" from the picker, "jatkuva haku", "" (none), or older text like "31.10."
   org: string;
   role: string;
   how: string;

@@ -1,7 +1,7 @@
 // Example data for the public demo: the invented fixture moved forward in whole weeks so that it always ends in
 // the current week (charts and reminders look alive), plus a few items dated around today.
 import { FIXTURE, FIXTURE_TODAY } from "../dev/fixtures";
-import { addDays, dayDiff, fmtDate, parseFinDate, weekday } from "../lib/dates";
+import { addDays, dayDiff, finDate, fmtDate, parseFinDate, weekday } from "../lib/dates";
 
 type Docs = [string, Record<string, unknown>][];
 
@@ -82,7 +82,7 @@ export function demoSeed(today: string): Docs {
       {
         ...doc(
           addDays(today, -2),
-          fmtDate(addDays(today, 3)),
+          finDate(addDays(today, 3)),
           "Kuusikko Data Oy",
           "Junior Data Analyst",
           "expert",
@@ -93,7 +93,7 @@ export function demoSeed(today: string): Docs {
     ],
     [
       "demo-todo-2",
-      doc(addDays(today, -5), fmtDate(addDays(today, 12)), "Pikselipaja Studios", "QA Trainee", "trainee", "todo"),
+      doc(addDays(today, -5), finDate(addDays(today, 12)), "Pikselipaja Studios", "QA Trainee", "trainee", "todo"),
     ],
   ];
 }

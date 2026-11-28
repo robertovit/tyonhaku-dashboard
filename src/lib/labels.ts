@@ -18,6 +18,7 @@ export function deadlineLabel(
 ): { text: string; date: string; tone: DeadlineTone } {
   if (deadline == null || daysLeft == null) {
     const own = end.trim();
+    if (/jatkuva/i.test(own)) return { text: "Jatkuva haku", date: "", tone: "none" };
     return { text: own ? `Määräaika: ${own}` : "Ei määräaikaa", date: "", tone: "none" };
   }
   const date = fmtDate(deadline);

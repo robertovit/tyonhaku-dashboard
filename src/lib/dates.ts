@@ -1,7 +1,10 @@
 const DAY = 864e5;
 const noon = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/** The local calendar day of `t` as YYYY-MM-DD (not UTC: at 00.30 in Finland it is already the new day). */
+export const localIso = (t: Date) =>
+  `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+export const todayIso = () => localIso(new Date());
 
 export function isoWeek(iso: string): number {
   const t = new Date(noon(iso));
@@ -13,6 +16,11 @@ export function isoWeek(iso: string): number {
 export const dayDiff = (from: string, to: string) => Math.round((noon(to) - noon(from)) / DAY);
 export const addDays = (iso: string, n: number) => new Date(noon(iso) + n * DAY).toISOString().slice(0, 10);
 export const fmtDate = (iso: string) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}.`;
+/** "31.1.2027": a date with its year, as the deadline picker stores it. */
+export const finDate = (iso: string) => `${fmtDate(iso)}${iso.slice(0, 4)}`;
+const WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
+/** "su 31.1.2027" */
+export const longDate = (iso: string) => `${WEEKDAYS[weekday(iso)]} ${finDate(iso)}`;
 /** Monday = 0 … Sunday = 6 */
 export const weekday = (iso: string) => (new Date(noon(iso)).getUTCDay() + 6) % 7;
 /** The Monday of the ISO week (Monday–Sunday) that `iso` falls in. */
@@ -35,6 +43,23 @@ export const weekLabel = (iso: string, today: string) =>
 export function waitingSince(a: { d: string; end: string }): string {
   const iso = parseFinDate(a.end, a.d);
   return !iso || iso < a.d ? a.d : iso;
+}
+
+/** What a stored deadline (`end`) says: a day, an open-ended search, nothing, or other words from the ad. */
+export type DeadlineValue =
+  { kind: "date"; iso: string } | { kind: "open" } | { kind: "none" } | { kind: "text"; text: string };
+export const CONTINUOUS = "jatkuva haku";
+export function readDeadline(end: string, ref: string): DeadlineValue {
+  const t = end.trim();
+  if (!t) return { kind: "none" };
+  if (/jatkuva/i.test(t)) return { kind: "open" };
+  const iso = parseFinDate(t, ref);
+  return iso ? { kind: "date", iso } : { kind: "text", text: t };
+}
+/** A deadline from an ad ("31.10." or "jatkuva haku") as the picker stores it: with the year, or "" if unreadable. */
+export function deadlineFromAd(raw: string, ref: string): string {
+  const v = readDeadline(raw, ref);
+  return v.kind === "date" ? finDate(v.iso) : v.kind === "open" ? CONTINUOUS : "";
 }
 
 /** The deadline of an application or saved ad, or null when there is none ("jatkuva haku", empty). */

@@ -109,6 +109,9 @@ as "LVL 4", the next level's note as "Taso 5 avaa: …".
 `applications/<id>` holds `ApplicationDoc` (see `model.ts`); the goal is `{weekly}`.
 Every document carries `schema` (currently 2). When adding fields: bump `SCHEMA`, give the field a default in
 `normalize()` so old documents keep working, and add it to `toDoc()`.
+The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
+year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
+typed until changed. `todayIso()` is the device's local day (not UTC).
 Statuses: `todo` (haettava: a saved ad, not applied yet), `wait` (ei vastausta), `no` (ei valittu),
 `int` (haastattelu), `offer` (tarjous). For `todo`, `d` is the day it was saved; "Merkitse haetuksi" sets
 `status: wait` and `d` to today.

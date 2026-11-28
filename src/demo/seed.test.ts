@@ -40,7 +40,7 @@ describe("demoSeed", () => {
 
   it("adds two saved ads with upcoming deadlines", () => {
     const todos = demoSeed("2027-03-17").filter(([, d]) => d.status === "todo");
-    expect(todos.map(([, d]) => d.end)).toEqual(["20.3.", "29.3."]);
+    expect(todos.map(([, d]) => d.end)).toEqual(["20.3.2027", "29.3.2027"]); // the picker's form, with the year
   });
 
   it("adds two applications sent this week", () => {

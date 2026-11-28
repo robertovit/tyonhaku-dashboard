@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtDate, weekKey } from "../lib/dates";
+import { CONTINUOUS, deadlineFromAd, finDate, fmtDate, longDate, readDeadline, weekKey } from "../lib/dates";
 import { gameState, statusGain, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
 import { editSavedLabel } from "../lib/labels";
@@ -197,7 +197,7 @@ export function EditDialog({
     };
     put("org", r.org);
     put("role", r.role);
-    put("end", /^\d{1,2}\.\d{1,2}\.?/.test(r.end) || /jatkuva/i.test(r.end) ? r.end : "");
+    put("end", deadlineFromAd(r.end, next.d));
     put("how", r.how);
     put("att", r.att);
     put("url", /^https?:\/\/\S+$/.test(r.url) ? r.url : "");
@@ -278,16 +278,7 @@ export function EditDialog({
     </div>
   );
   const endField = (
-    <div className={f("end", "s")} key="end">
-      <label htmlFor="f-end">Haku päättyy</label>
-      <input
-        id="f-end"
-        type="text"
-        placeholder="esim. 31.10. tai jatkuva haku"
-        value={draft.end}
-        onChange={(e) => set("end", e.target.value)}
-      />
-    </div>
+    <DeadlineField key="end" className={f("end", "m")} end={draft.end} ref0={draft.d} onChange={(v) => set("end", v)} />
   );
   const moreFilled = moreKeys(draft.status).filter(
     (k) => k !== "type" && k !== "d" && String(draft[k as keyof Draft]).trim(),
@@ -532,6 +523,66 @@ export function EditDialog({
         </form>
       )}
     </dialog>
+  );
+}
+
+/**
+ * "Haku päättyy": a calendar day, "Jatkuva haku" or nothing (the ad gives no deadline). A day is stored with its
+ * year ("31.1.2027"). An older value is shown as read and kept as typed until it is changed, so "30.11. klo 16"
+ * keeps its time; words the app cannot read ("heti") are shown as they are.
+ */
+function DeadlineField({
+  className,
+  end,
+  ref0,
+  onChange,
+}: {
+  className: string;
+  end: string;
+  /** The day the deadline's year is read from (saved or sent), for a value without one. */
+  ref0: string;
+  onChange: (end: string) => void;
+}) {
+  const v = readDeadline(end, ref0);
+  const note =
+    v.kind === "date"
+      ? longDate(v.iso)
+      : v.kind === "open"
+        ? "Haku on auki toistaiseksi."
+        : v.kind === "text"
+          ? `Ilmoituksessa: ${v.text}. Valitse päivä, jos se tiedetään.`
+          : "Jätä tyhjäksi, jos ilmoitus ei kerro määräaikaa.";
+  return (
+    <div className={`${className} deadline-field`}>
+      <label htmlFor="f-end">Haku päättyy</label>
+      <div className="deadline-row">
+        <input
+          id="f-end"
+          type="date"
+          aria-describedby="f-end-note"
+          value={v.kind === "date" ? v.iso : ""}
+          onChange={(e) => onChange(e.target.value ? finDate(e.target.value) : "")}
+        />
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={v.kind === "open"}
+          onClick={() => onChange(v.kind === "open" ? "" : CONTINUOUS)}
+        >
+          Jatkuva haku
+        </button>
+      </div>
+      <div className="deadline-note">
+        <span className="hint" id="f-end-note">
+          {note}
+        </span>
+        {v.kind !== "none" && (
+          <button type="button" className="linkbtn" onClick={() => onChange("")}>
+            Tyhjennä
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 

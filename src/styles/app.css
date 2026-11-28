@@ -1636,6 +1636,25 @@ dialog.dlg::backdrop {
   border-color: var(--accent-ink);
   background: var(--sel);
 }
+.deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.deadline-row input[type="date"] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.deadline-row .chip {
+  min-height: 44px;
+}
+.deadline-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
 .check {
   min-height: 44px;
   display: flex;
