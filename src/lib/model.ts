@@ -13,12 +13,12 @@ export interface StageEvent {
 }
 
 /** Current shape of a stored application document. Bump SCHEMA and extend normalize() when fields change. */
-export const SCHEMA = 2;
+export const SCHEMA = 4;
 
 export interface ApplicationDoc {
   schema: number;
   d: string; // applied, YYYY-MM-DD
-  end: string; // deadline as typed, e.g. "31.10." or "jatkuva haku"
+  end: string; // deadline: "31.1.2027" from the picker, "jatkuva haku", "" (none), or older text like "31.10."
   org: string;
   role: string;
   how: string;
@@ -26,6 +26,8 @@ export interface ApplicationDoc {
   cv: string;
   note: string;
   url: string;
+  /** More links to the same ad, e.g. the employer's own page beside a LinkedIn ad (schema 3). */
+  links: string[];
   status: Status;
   type: JobType;
   n: number | null; // number of applicants, when announced
@@ -34,6 +36,8 @@ export interface ApplicationDoc {
   updatedAt: string;
   snoozeUntil: string; // YYYY-MM-DD, hides the follow-up reminder until then
   events: StageEvent[]; // stages reached after sending (interview, offer, rejection); `d` above stays the send date
+  /** The next interview, local wall time "YYYY-MM-DDTHH:MM" or a day "YYYY-MM-DD"; "" = none (schema 4). */
+  interviewAt: string;
 }
 
 export interface Application extends ApplicationDoc {
@@ -65,6 +69,15 @@ export function classifyType(org: string, role: string): JobType {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HTTP = /^https?:\/\//;
+const INTERVIEW_AT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+/** Extra links: web addresses only, each once, never the main link again. */
+function cleanLinks(raw: unknown, url: string): string[] {
+  const out: string[] = [];
+  for (const v of Array.isArray(raw) ? (raw as unknown[]) : [])
+    if (typeof v === "string" && HTTP.test(v.trim()) && v.trim() !== url && !out.includes(v.trim())) out.push(v.trim());
+  return out.slice(0, 10);
+}
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /**
@@ -105,7 +118,8 @@ export function normalize(id: string, raw: Record<string, unknown> | undefined, 
     att: str(x.att),
     cv: str(x.cv),
     note,
-    url: /^https?:\/\//.test(url) ? url : "",
+    url: HTTP.test(url) ? url : "",
+    links: cleanLinks(x.links, url),
     status: st,
     type: type in TYPES ? type : classifyType(str(x.org), str(x.role)),
     n,
@@ -114,6 +128,7 @@ export function normalize(id: string, raw: Record<string, unknown> | undefined, 
     updatedAt: str(x.updatedAt),
     snoozeUntil: ISO_DATE.test(str(x.snoozeUntil)) ? str(x.snoozeUntil) : "",
     events: cleanEvents(x.events, st),
+    interviewAt: st !== "todo" && INTERVIEW_AT.test(str(x.interviewAt)) ? str(x.interviewAt) : "",
     top: /n(r|ro)\.? ?1\b/i.test(note),
   };
 }
@@ -131,6 +146,7 @@ export function toDoc(a: Application | ApplicationDoc): ApplicationDoc {
     cv: a.cv,
     note: a.note,
     url: a.url,
+    links: [...a.links],
     status: a.status,
     type: a.type,
     n: a.n,
@@ -139,6 +155,7 @@ export function toDoc(a: Application | ApplicationDoc): ApplicationDoc {
     updatedAt: a.updatedAt,
     snoozeUntil: a.snoozeUntil,
     events: a.events.map((e) => ({ status: e.status, d: e.d })),
+    interviewAt: a.interviewAt,
   };
 }
 

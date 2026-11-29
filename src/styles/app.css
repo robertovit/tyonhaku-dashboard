@@ -472,6 +472,7 @@ input[type="text"],
 input[type="number"],
 input[type="url"],
 input[type="date"],
+input[type="search"],
 select,
 textarea {
   width: 100%;
@@ -1381,6 +1382,26 @@ h2[tabindex="-1"]:focus-visible {
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
+.log-search {
+  margin-bottom: 12px;
+}
+.log-search input {
+  font-size: 16px; /* no zoom on iOS */
+}
+.log-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+}
+.log-empty p {
+  margin: 0;
+}
+.log-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .chip {
   min-height: 44px;
   padding: 0 16px;
@@ -1540,6 +1561,74 @@ dialog.dlg::backdrop {
   border-radius: 6px;
   font-size: 14px;
 }
+.same-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--warm);
+  border-radius: 6px;
+  background: var(--inset);
+}
+.same-ad:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.same-ad.weak {
+  border-color: var(--line);
+}
+.same-ad.weak h3 {
+  color: var(--ink);
+}
+.more-links {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.more-links li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.same-ad.quiet {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-color: var(--line);
+  font-size: 14px;
+}
+.same-ad h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--warm-ink);
+}
+.same-ad p {
+  margin: 0;
+}
+.same-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: baseline;
+}
+.same-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.same-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
 .ai {
   background: var(--inset);
   border: 2px dashed var(--line);
@@ -1636,9 +1725,67 @@ dialog.dlg::backdrop {
   border-color: var(--accent-ink);
   background: var(--sel);
 }
-.check {
+fieldset.interview-at {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+fieldset.interview-at legend {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 8px;
+}
+.interview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.interview-row .field.s {
+  flex: 1 1 140px;
+  max-width: 200px;
+}
+input[type="time"] {
+  width: 100%;
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 0 12px;
+}
+input[type="time"]:disabled {
+  opacity: 0.5;
+}
+.deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.deadline-row input[type="date"] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.deadline-row .chip {
+  min-height: 44px;
+}
+.deadline-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.check,
+.check.field {
   min-height: 44px;
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
   cursor: pointer;
@@ -2543,6 +2690,18 @@ td .when-chip {
 }
 .more-fields > .fgrid + .fgrid {
   margin-top: 14px;
+}
+.more-fields > .group-h {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.more-fields > .group-h:first-of-type {
+  margin-top: 4px;
+}
+.quick .applicants > .fgrid {
+  margin-top: 10px;
 }
 
 @media (max-width: 720px) {

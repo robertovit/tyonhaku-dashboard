@@ -132,7 +132,12 @@ describe("when the unlock is shown", () => {
       const last = ten.at(-1)!;
       const patch: Partial<ApplicationDoc> = { status: "no", events: recordStatus(last.events, "no", today) };
       watch.arm();
-      await store.update(last.id, patch).catch(() => {});
+      const ok = await store.update(last.id, patch).then(
+        () => true,
+        () => false,
+      );
+      const c = watch.done(ok);
+      if (c) shown.push(c);
       return shown;
     };
     expect(await run(true)).toEqual([]);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
+import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
 import { LogTable } from "./components/LogTable";
@@ -13,7 +13,8 @@ import { useGear } from "./hooks/useGear";
 import { useToast } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, isoWeek, todayIso, weekday } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
-import { appsText, savedText } from "./lib/labels";
+import { upcomingInterviews } from "./lib/interviews";
+import { appsText, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, summary, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
 import { toCsv } from "./lib/csv";
@@ -48,8 +49,8 @@ export default function App() {
   // The short dialogs resolve a promise when they close, so the list that opened one can move focus.
   const [statusFor, setStatusFor] = useState<(StatusTarget & { done: (s: Status | null) => void }) | null>(null);
   const [applyFor, setApplyFor] = useState<{ app: Application; done: (saved: boolean) => void } | null>(null);
-  const openStatus = (app: Application, preset?: Status) =>
-    new Promise<Status | null>((done) => setStatusFor({ app, preset, done }));
+  const openStatus = (app: Application, preset?: Status, interview = false) =>
+    new Promise<Status | null>((done) => setStatusFor({ app, preset, interview, done }));
   const openApply = (app: Application) => new Promise<boolean>((done) => setApplyFor({ app, done }));
   const [highlight, setHighlight] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -70,7 +71,7 @@ export default function App() {
     [all, today],
   );
   const game = useMemo(() => (apps ? gameState(list, goal, today) : null), [apps, list, goal, today]);
-  const { arm, celebration } = useCelebration(game, pending);
+  const { arm, done, celebration } = useCelebration(game, pending);
   useEffect(() => {
     if (!celebration) return;
     const { title, text, shield, post } = celebration;
@@ -80,6 +81,7 @@ export default function App() {
 
   const weeks = useMemo(() => weeklySeries(list, today), [list, today]);
   const fu = useMemo(() => followups(list, today), [list, today]);
+  const interviews = useMemo(() => upcomingInterviews(list, today), [list, today]);
   const present = useMemo(() => presentStatuses(list), [list]);
   const earnedWeeks = useMemo(() => badgeWeeks(list, goal, today), [list, goal, today]);
 
@@ -95,17 +97,26 @@ export default function App() {
       throw e;
     }
   };
-  /** `label` names the save in the XP message ("Merkitty haetuksi"). */
-  const saveApp = async (id: string, doc: ApplicationDoc, label = "") => {
+  /** Runs a write; the save message (with `label`, e.g. "Merkitty haetuksi") shows once the server accepted it. */
+  const confirmed = async (label: string, write: () => Promise<void>) => {
     arm(label);
-    await store!.save(id, doc);
+    try {
+      await write();
+    } catch (e) {
+      done(false);
+      throw e;
+    }
+    done(true);
+  };
+  const saveApp = async (id: string, doc: ApplicationDoc, label = "", opts?: { separate?: boolean }) => {
+    await confirmed(label, () => store!.save(id, doc, opts));
     flash(id);
   };
+  const removeApp = (a: Application) => confirmed(deletedLabel(a.status), () => store!.remove(a.id));
   /** A quick update from the Today lists; resolves to whether it was saved. */
   const patch = (a: Application, p: Partial<ApplicationDoc>, label = "") =>
     guard(async () => {
-      arm(label);
-      await store!.update(a.id, { ...p, updatedAt: new Date().toISOString() });
+      await confirmed(label, () => store!.update(a.id, { ...p, updatedAt: new Date().toISOString() }));
       flash(a.id);
     }).then(
       () => true,
@@ -289,6 +300,20 @@ export default function App() {
                   post={post}
                   onShields={openShields}
                 />
+                <InterviewPanel
+                  items={interviews}
+                  today={today}
+                  canWrite={canWrite}
+                  onMove={(a) => openStatus(a, "int", true).then((s) => s != null)}
+                  onCancel={(a) =>
+                    patch(
+                      a,
+                      { interviewAt: "" },
+                      a.interviewAt.slice(0, 10) < today ? "Haastattelu poistettu listalta" : "Haastattelu peruttu",
+                    )
+                  }
+                  onStatus={(a) => openStatus(a).then((s) => s != null)}
+                />
                 <TodoPanel items={todos} canWrite={canWrite} onApply={openApply} onEdit={(a) => setEdit({ app: a })} />
                 <QuestPanel
                   due={fu.due}
@@ -396,11 +421,17 @@ export default function App() {
         target={edit}
         today={today}
         apps={list}
+        all={all}
         goal={goal}
         assistant={canWrite ? (backend?.assistant ?? null) : null}
         onSave={saveApp}
-        onDelete={(id) => store!.remove(id)}
+        onDelete={removeApp}
         onClose={() => setEdit(null)}
+        onOpenOther={(a, addLink) => setEdit({ app: a, addLink })}
+        onApplyOther={(a) => {
+          setEdit(null);
+          void openApply(a);
+        }}
       />
       <StatusDialog
         target={statusFor}

@@ -1,3 +1,4 @@
+import { interviewText } from "./interviews";
 import { STATUS, TYPES, type Application } from "./model";
 
 const COLUMNS: [string, (a: Application) => string | number | null][] = [
@@ -7,6 +8,7 @@ const COLUMNS: [string, (a: Application) => string | number | null][] = [
   ["Tehtävä", (a) => a.role],
   ["Tehtävätyyppi", (a) => TYPES[a.type]],
   ["Tila", (a) => STATUS[a.status].label],
+  ["Haastattelu", (a) => interviewText(a.interviewAt)],
   ["Vaiheet", (a) => a.events.map((e) => `${STATUS[e.status].label} ${e.d || "(pvm ei tiedossa)"}`).join("; ")],
   ["Lisätieto", (a) => a.note],
   ["Hakijoita", (a) => (a.n == null ? "" : `${a.n}${a.nPlus ? "+" : ""}`)],
@@ -14,6 +16,7 @@ const COLUMNS: [string, (a: Application) => string | number | null][] = [
   ["Liitteet", (a) => a.att],
   ["CV-versio", (a) => a.cv],
   ["Linkki", (a) => a.url],
+  ["Muut linkit", (a) => a.links.join(" ")],
 ];
 
 const cell = (v: string | number | null) => {

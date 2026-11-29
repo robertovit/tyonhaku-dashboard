@@ -3,7 +3,16 @@
 import type { Backup } from "./backup";
 import { dayDiff, todayIso } from "./dates";
 import { normalize } from "./model";
-import type { ApplicationStore, Assistant, Backend, Downloads, StoreListener } from "./store";
+import { findSameAd } from "./dupes";
+import {
+  DUPLICATE_MSG,
+  DuplicateAdError,
+  type ApplicationStore,
+  type Assistant,
+  type Backend,
+  type Downloads,
+  type StoreListener,
+} from "./store";
 
 type Docs = [string, Record<string, unknown>][];
 
@@ -61,6 +70,8 @@ export function memoryBackend(o: MemoryOptions): Backend {
       listeners.forEach((l) => (l.onApps(apps, false), l.onGoal(goal)));
     }, 30);
   };
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const entries = () => [...docs].map(([id, d]) => ({ id, url: text(d.url), status: text(d.status), d: text(d.d) }));
   const write = async (f: () => void): Promise<void> => {
     f();
     emit();
@@ -73,7 +84,12 @@ export function memoryBackend(o: MemoryOptions): Backend {
       emit();
       return () => listeners.delete(l);
     },
-    save: (id, doc) => write(() => docs.set(id, { ...doc })),
+    save: async (id, doc, opts) => {
+      // the same rule as the server's PUT
+      const same = !docs.has(id) && !opts?.separate && findSameAd(entries(), doc.url);
+      if (same) throw new DuplicateAdError(DUPLICATE_MSG, same.app.id);
+      return write(() => docs.set(id, { ...doc }));
+    },
     update: (id, patch) => write(() => docs.set(id, { ...docs.get(id), ...patch })),
     remove: (id) => write(() => docs.delete(id)),
     setGoal: (weekly) => write(() => (goal = weekly)),

@@ -85,17 +85,23 @@ pixel icons from `Pixels.tsx`, then "+ Lisää hakemus"), which becomes a bottom
 `hooks/useMedia.ts`). The open tab is marked by background, color and `aria-selected`; arrowheads (▶▼ and the pixel
 `right`/`down` chevrons) only mark controls that open content below them. Calendar = deadline, clock = waiting time.
 The open view is in the URL hash (`#varusteet`; `useView` pushes history entries and follows back/forward).
-Tänään: character with the worn shield and three meter lines, "Tallennetut paikat" (`deadlineLabel`,
+Tänään: character with the worn shield and three meter lines, "Tulevat haastattelut" (only once there is one),
+"Tallennetut paikat" (`deadlineLabel`,
 `lib/labels.ts`) and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
-one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download and shows
-cards on a phone and a table on wider screens (same rows, order and filter).
+one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download (always everything), a text search
+over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
+the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
+wider screens (same rows, order and filter).
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
-`recordStatus` like the edit dialog) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
-list that opened one can move focus after a save. Saves pass a label to `arm()`, and the celebration toast reads
-"Merkitty haetuksi · +33 XP". The edit dialog keeps the extra fields under "Lisätiedot" (opened automatically for a
+`recordStatus` like the edit dialog, and a closed "Hakijamäärä ja palaute" for `n`/`nPlus`/`note`, which alone also
+saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
+list that opened one can move focus after a save. Every save goes through `confirmed()` in App: a label to `arm()`
+(`lib/labels.ts`: "Ilmoitus tallennettu", "Hakemus kirjattu", "Muutokset tallennettu", `SAVED_AS` for status
+updates, "Paikka poistettu"), then `done(ok)` when the write settles. The toast reads "Merkitty haetuksi · +33 XP",
+or the label alone when nothing was gained. The edit dialog keeps the extra fields under "Lisätiedot" (opened automatically for a
 stored application, a field with an error or one filled by the assistant). On a phone dialogs are full screen with
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
@@ -105,8 +111,20 @@ as "LVL 4", the next level's note as "Taso 5 avaa: …".
 ## Data model
 
 `applications/<id>` holds `ApplicationDoc` (see `model.ts`); the goal is `{weekly}`.
-Every document carries `schema` (currently 2). When adding fields: bump `SCHEMA`, give the field a default in
-`normalize()` so old documents keep working, and add it to `toDoc()`.
+Every document carries `schema` (currently 4). When adding fields: bump `SCHEMA`, give the field a default in
+`normalize()` so old documents keep working, add it to `toDoc()`, and to `KEEP_IF_MISSING` in
+`functions/api/applications/[id].ts` so a save from an older installed app keeps it.
+Second links (schema 3): `links` holds more links to the same ad (the employer's page beside a LinkedIn ad), shown as
+"2. linkki" and in the CSV column "Muut linkit".
+Interview time (schema 4): `interviewAt` is the next interview as local wall time "YYYY-MM-DDTHH:MM" (or a day
+alone), one per application; the day the invitation came stays the `int` event. Set in "Päivitä tila" / the edit
+dialog when the status is Haastattelu (`InterviewField`). Today's "Tulevat haastattelut" (`lib/interviews.ts`,
+status `int` with a time, soonest first) has "Siirrä" (the status dialog focused on the time) and "Peru" (confirmed;
+clears the time, keeps status and history). A passed one stays until its day ends, then asks "miten meni?" with
+"Päivitä tila". CSV column "Haastattelu".
+The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
+year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
+typed until changed. `todayIso()` is the device's local day (not UTC).
 Statuses: `todo` (haettava: a saved ad, not applied yet), `wait` (ei vastausta), `no` (ei valittu),
 `int` (haastattelu), `offer` (tarjous). For `todo`, `d` is the day it was saved; "Merkitse haetuksi" sets
 `status: wait` and `d` to today.
@@ -116,7 +134,19 @@ a schema 1 document one undated event for its current status (an old rejection s
 and always keeps the current status in the history. `lib/history.ts`: `recordStatus` is what every status update
 saves (edit dialog with its day field, the Today quick rejection); taking a stage out (`withoutStage`) is the
 deliberate correction under "Korjaa historiaa" in the dialog. The log row opens the same timeline. The server's
-`PUT` keeps the stored `events` when an older installed app sends a document without them.
+`PUT` keeps the stored `events` (and later fields) when an older installed app sends a document without them.
+Same ad twice (`lib/dupes.ts`): `adKey(url)` is the service's ad number where there is one (LinkedIn, Duunitori,
+Oikotie, Työmarkkinatori, Greenhouse, Lever, Workday, `/jobs/<nro>` sites), else the link without tracking parameters
+(`cleanUrl`, also applied when a card is saved); search and careers pages have no key. A new card in the edit dialog
+shows "Tämä ilmoitus on jo tallessa" (`findSameAd` over saved places and sent applications) and is not saved: "Avaa
+aiempi", "Merkitse haetuksi" for a saved place, or "Haen uudelleen: tallenna erillisenä" for a sent one. The server's
+`PUT` of a new id refuses the same ad with 409 `{existing}` unless `?separate=1` (so does the memory store), which
+covers two devices adding it at once; `web.ts` throws `DuplicateAdError` and reloads. Editing a stored card is never
+checked; two devices editing one card: the last save wins (no conflict check yet). Without a link match,
+`findSimilar` (same employer by `squash`, titles alike by words without "(m/f)"/"määräaikainen") shows "Mahdollisesti
+sama paikka", never blocking: "Avaa aiempi" opens the stored card and offers the new link for its `links`
+("Lisää linkki tälle kortille"), "Tallenna erillisenä" saves. The same site with another ad number, another deadline
+or an application sent over 90 days ago make it a lighter "Samanniminen paikka samalta työnantajalta".
 `App.tsx` splits the list: saved ads go to the Tallennetut paikat panel and everything else (game, stats, log,
 follow-ups) only sees sent applications. Open applications (`type: "open"`) are excluded from follow-up reminders.
 
@@ -153,8 +183,8 @@ Varusteet view shows the shields, the post series (the application milestones `A
 verkko; the shields replace "Sinnikäs") and earned badges under "Aiemmat merkit" (`ARCHIVED_BADGES`: Kymmenen
 yhdessä päivässä, Isoja vesiä and the outcome badges; still earnable, shown only once earned, never announced); all
 stay in `GameState.badges`. `celebrationWatch`
-compares only confirmed states (no write pending) after `arm()`, so a failed save and the first load celebrate
-nothing; a badge opened by a save with no XP (a send date corrected into another week) is the title
+shows a message only once the server accepted the save (`done(true)`) and the confirmed state (no write pending)
+has arrived, in either order, so a failed save and the first load celebrate nothing; a badge opened by a save with no XP (a send date corrected into another week) is the title
 ("Uusi merkki: Oma tahti"); a rejection never gets confetti, and a newly opened shield comes with "Ota käyttöön" in the toast.
 
 ## Later: Claude fill in the web app
@@ -162,6 +192,23 @@ nothing; a badge opened by a save with no XP (a send date corrected into another
 Not built yet (the owner decided to wait). Plan: `functions/api/fill.ts` calls the Anthropic API with a Pages
 secret `ANTHROPIC_API_KEY`, builds the prompt with `adPrompt()` and cleans the answer with `toAdFields()`
 (`src/lib/adPrompt.ts`); add an `Assistant` in `web.ts` that posts the ad text (or image) to `/api/fill`. The dialog's fill box appears as soon as `assistant` is set.
+
+## Later: push reminders for deadlines
+
+Not built yet (the owner decided to wait). Scope: an optional phone notification once, the day before the deadline,
+while the place is still in Tallennetut paikat; tapping it opens the place (`/?open=<id>#tanaan`). Findings:
+
+- Pages Functions have no Cron Triggers. A small separate Worker with a daily cron (UTC) bound to the same D1 would
+  do it (or the whole app moves to Workers with static assets).
+- Web Push: VAPID keys as secrets (never in the repo); payload encryption (RFC 8291) and the VAPID JWT with
+  WebCrypto, since Node's `web-push` does not run in Workers; push and notificationclick handlers added to the
+  service worker (`workbox.importScripts`).
+- Sending: each day the Worker reads the current data (`todo`, deadline tomorrow in Europe/Helsinki) and keeps a log
+  `push_sent(app_id, deadline)`, so a changed deadline reminds once more and marking applied or deleting needs no
+  scheduling of its own; a 404/410 from the push service removes the subscription.
+- Permission only from a tap in Tallennetut paikat, never on load; iOS needs the app installed to the Home Screen
+  (16.4+). Without permission, and in the demo (no service worker, no server), the Today deadline chip is the reminder.
+- A lighter alternative: "Lisää kalenteriin" (.ics), which needs no server but cannot know the place was applied for.
 
 ## Conventions
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, type GameState } from "../lib/game";
 import { deadlineLabel, URGENT_DAYS, waitLabel } from "../lib/labels";
+import { interviewLabel, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
 import type { PostItem } from "../lib/post";
 import type { Shield } from "../lib/shields";
@@ -359,6 +360,101 @@ export interface TodoItem {
   daysLeft: number | null;
 }
 /**
+ * Tulevat haastattelut: applications at the interview stage with a time, soonest first. "Siirrä" opens the time in the
+ * short status dialog; "Peru" (confirmed) clears the time and keeps the status and history, since the invitation
+ * came. A passed interview stays until its day ends, then asks how it went ("Päivitä tila").
+ */
+export function InterviewPanel({
+  items,
+  today,
+  canWrite,
+  onMove,
+  onCancel,
+  onStatus,
+}: {
+  items: UpcomingInterview[];
+  today: string;
+  canWrite: boolean;
+  /** Resolve to whether something was saved. */
+  onMove: (a: Application) => Promise<boolean>;
+  onCancel: (a: Application) => Promise<boolean>;
+  onStatus: (a: Application) => Promise<boolean>;
+}) {
+  const { listRef, headRef, run, busy } = useRefocus(items.map((x) => x.app.id));
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [seen, setSeen] = useState(items.length > 0);
+  if (items.length && !seen) setSeen(true);
+  if (!seen) return null;
+  return (
+    <section className="frame" aria-labelledby="intH">
+      <div className="ph">
+        <h2 id="intH" ref={headRef} tabIndex={-1}>
+          Tulevat haastattelut
+        </h2>
+        <span className="sub">Lähin ensin</span>
+      </div>
+      {!items.length && <p className="sub">Ei tulevia haastatteluja.</p>}
+      <ul className="todos interviews" ref={listRef}>
+        {items.map(({ app: a, at, past }) => (
+          <li key={a.id} className={`todo${past ? " past" : ""}`}>
+            <span className="what">
+              <b>{a.org}</b>
+              {a.role && ` · ${a.role}`}
+            </span>
+            <span className={`when-chip deadline ${past ? "none" : at.slice(0, 10) === today ? "urgent" : "soon"}`}>
+              <PixelIcon name={past ? "clock" : "calendar"} />
+              <span>
+                {past
+                  ? `Haastattelu ${interviewLabel(at, today)} · miten meni?`
+                  : `Haastattelu ${interviewLabel(at, today)}`}
+              </span>
+            </span>
+            {canWrite && (
+              <span className="todo-actions">
+                {past ? (
+                  <button
+                    type="button"
+                    className="btn sel"
+                    data-row={a.id}
+                    disabled={busy}
+                    onClick={() => void run(a.id, () => onStatus(a))}
+                  >
+                    Päivitä tila
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn sel"
+                    data-row={a.id}
+                    disabled={busy}
+                    onClick={() => void run(a.id, () => onMove(a))}
+                  >
+                    Siirrä
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`btn${confirm === a.id ? " danger confirm" : ""}`}
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm !== a.id) return setConfirm(a.id);
+                    setConfirm(null);
+                    void run(a.id, () => onCancel(a));
+                  }}
+                  onBlur={() => setConfirm((c) => (c === a.id ? null : c))}
+                >
+                  {confirm === a.id ? "Vahvista peruutus" : past ? "Poista listalta" : "Peru"}
+                </button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * Saved places not applied for yet, soonest deadline first. The heading counts the deadlines that are near.
  * "Merkitse haetuksi" opens a short confirmation (send date); the XP shows after the save.
  */
@@ -409,6 +505,14 @@ export function TodoPanel({
                   </a>
                 </>
               )}
+              {t.app.links.map((l, i) => (
+                <span key={l}>
+                  {" · "}
+                  <a href={l} target="_blank" rel="noopener">
+                    {i + 2}. linkki ↗
+                  </a>
+                </span>
+              ))}
             </span>
             <DeadlineChip item={t} />
             {canWrite && (

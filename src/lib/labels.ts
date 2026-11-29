@@ -1,5 +1,6 @@
 // Texts for the Today lists: a saved ad's deadline (calendar) and how long a sent application has waited (clock).
 import { fmtDate } from "./dates";
+import type { Status } from "./model";
 
 /** Days left before a saved ad's deadline counts as urgent (shown on the Tänään badge). */
 export const URGENT_DAYS = 3;
@@ -17,6 +18,7 @@ export function deadlineLabel(
 ): { text: string; date: string; tone: DeadlineTone } {
   if (deadline == null || daysLeft == null) {
     const own = end.trim();
+    if (/jatkuva/i.test(own)) return { text: "Jatkuva haku", date: "", tone: "none" };
     return { text: own ? `Määräaika: ${own}` : "Ei määräaikaa", date: "", tone: "none" };
   }
   const date = fmtDate(deadline);
@@ -32,6 +34,24 @@ export const waitLabel = (days: number) => `Odottanut ${days} pv`;
 
 /** "Haettu 3.11." (the send date of an application) */
 export const sentLabel = (d: string) => `Haettu ${fmtDate(d)}`;
+
+/** What the save message calls a status update ("Hylkäys kirjattu · +3 XP"). */
+export const SAVED_AS: Record<Status, string> = {
+  no: "Hylkäys kirjattu",
+  int: "Haastattelu kirjattu",
+  offer: "Tarjous kirjattu",
+  wait: "Tila päivitetty",
+  todo: "Tila päivitetty",
+};
+
+/** The save message of the edit dialog: a new entry, a saved place sent, a status change or other edits. */
+export function editSavedLabel(before: { status: Status } | null, status: Status): string {
+  if (!before) return status === "todo" ? "Ilmoitus tallennettu" : "Hakemus kirjattu";
+  if (before.status === "todo" && status !== "todo") return "Merkitty haetuksi";
+  return before.status !== status ? SAVED_AS[status] : "Muutokset tallennettu";
+}
+/** The message after a delete. */
+export const deletedLabel = (status: Status) => (status === "todo" ? "Paikka poistettu" : "Hakemus poistettu");
 
 /** "1 hakemus" / "3 hakemusta" */
 export const appsText = (n: number) => `${n} ${n === 1 ? "hakemus" : "hakemusta"}`;

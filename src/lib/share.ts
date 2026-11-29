@@ -5,7 +5,9 @@ export interface SharedAd {
 }
 
 const URL_RE = /https?:\/\/[^\s<>"']+/i;
-const TRACKING = /^(utm_\w+|fbclid|gclid|mc_[ce]id)$/i;
+/** Tracking parameters: general ones and LinkedIn's (trk, trackingId, refId, lipi, eBP). Parameters that name the ad
+ *  (currentJobId, gh_jid, jk, id) stay. */
+const TRACKING = /^(utm_\w+|fbclid|gclid|msclkid|mc_[ce]id|_hsenc|_hsmi|trk|trkInfo|trackingId|refId|lipi|eBP)$/i;
 
 /** The link without tracking parameters (utm_*, fbclid, …); anything unparsable is returned as is. */
 export function cleanUrl(raw: string): string {
@@ -70,7 +72,7 @@ export function orgFromUrl(url: string): string {
 }
 
 /** Letters and digits only, lowercase, without accents: "Bending Spoons Oy" → "bendingspoons". */
-const squash = (s: string) =>
+export const squash = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

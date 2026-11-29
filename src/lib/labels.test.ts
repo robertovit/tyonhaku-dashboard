@@ -18,7 +18,13 @@ describe("deadline and waiting texts", () => {
   });
   it("tells an ended search and one without a date apart", () => {
     expect(label("20.11.")).toEqual({ text: "Haku päättyi 20.11.", date: "", tone: "past" });
-    expect(label("jatkuva haku")).toEqual({ text: "Määräaika: jatkuva haku", date: "", tone: "none" });
+    expect(label("jatkuva haku")).toEqual({ text: "Jatkuva haku", date: "", tone: "none" });
+    expect(label("heti kun sopiva löytyy")).toEqual({
+      text: "Määräaika: heti kun sopiva löytyy",
+      date: "",
+      tone: "none",
+    });
+    expect(label("3.12.2026")).toMatchObject({ text: "Haku päättyy 6 pv päästä", date: "3.12." });
     expect(label("")).toEqual({ text: "Ei määräaikaa", date: "", tone: "none" });
   });
   it("counts the wait in days", () => {
