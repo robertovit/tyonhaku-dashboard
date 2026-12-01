@@ -8,21 +8,37 @@ const dateText = (d: string) => (d ? fmtDate(d) : "pvm ?");
 
 /**
  * Read-only history: sent, then each stage reached, one row each (fits a phone screen). `rail` draws it as a
- * line of dots in the stage colors (the log cards).
+ * line of dots in the stage colors (the log cards). `mark` (YYYY-MM-DD) highlights the rows of that day (the
+ * activity calendar's selected day).
  */
-export function Timeline({ app, fresh, rail }: { app: HistoryOf; fresh?: Stage | null; rail?: boolean }) {
+export function Timeline({
+  app,
+  fresh,
+  rail,
+  mark,
+}: {
+  app: HistoryOf;
+  fresh?: Stage | null;
+  rail?: boolean;
+  mark?: string;
+}) {
   return (
     <ol className={`timeline${rail ? " rail" : ""}`}>
-      {timeline(app).map((r) => (
-        <li key={r.key} data-k={r.key} className={r.key === fresh ? "new" : undefined}>
-          <span className="pix">{r.key === "wait" ? "" : dateText(r.d)}</span>
-          <span>
-            {r.label}
-            {r.key === fresh && <small> · kirjataan nyt</small>}
-            {r.key !== "wait" && !r.d && <small className="sr"> (päivä ei tiedossa)</small>}
-          </span>
-        </li>
-      ))}
+      {timeline(app).map((r) => {
+        const marked = !!mark && r.key !== "wait" && r.d === mark;
+        const cls = [r.key === fresh && "new", marked && "marked"].filter(Boolean).join(" ");
+        return (
+          <li key={r.key} data-k={r.key} className={cls || undefined}>
+            <span className="pix">{r.key === "wait" ? "" : dateText(r.d)}</span>
+            <span>
+              {r.label}
+              {r.key === fresh && <small> · kirjataan nyt</small>}
+              {marked && <small className="mark-tag pix"> Valittu päivä</small>}
+              {r.key !== "wait" && !r.d && <small className="sr"> (päivä ei tiedossa)</small>}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

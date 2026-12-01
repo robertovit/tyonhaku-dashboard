@@ -8,6 +8,7 @@ import { logRows, matchesQuery } from "../lib/search";
 import { STATUS, TYPES, type Application, type Status } from "../lib/model";
 import { countBy, FOLLOWUP_DAYS } from "../lib/stats";
 import { PHONE, useMedia } from "../hooks/useMedia";
+import { ActivityCalendar } from "./ActivityCalendar";
 import { Timeline } from "./History";
 import { PixelIcon } from "./Pixels";
 
@@ -38,6 +39,8 @@ interface Saved {
  */
 export function LogTable({
   apps,
+  activity,
+  goal,
   present,
   today,
   xp,
@@ -45,9 +48,13 @@ export function LogTable({
   highlight,
   onEdit,
   onStatus,
+  onApply,
   onCsv,
 }: {
   apps: Application[];
+  /** Everything stored, saved places too: the activity calendar shows them all, whatever the search or filter. */
+  activity: Application[];
+  goal: number;
   present: Status[];
   today: string;
   xp: number;
@@ -56,6 +63,8 @@ export function LogTable({
   onEdit: (a: Application) => void;
   /** Opens "Päivitä tila"; resolves to the saved status, or null when nothing was saved. */
   onStatus: (a: Application) => Promise<Status | null>;
+  /** "Merkitse haetuksi" for a saved place (from the calendar's card). */
+  onApply: (a: Application) => void;
   /** CSV download of everything stored (not just the filtered rows); the label says what it holds. */
   onCsv: { label: string; run: () => void } | null;
 }) {
@@ -160,6 +169,15 @@ export function LogTable({
           </button>
         ))}
       </div>
+      <ActivityCalendar
+        all={activity}
+        today={today}
+        goal={goal}
+        canWrite={canWrite}
+        onStatus={(a) => void onStatus(a)}
+        onEdit={onEdit}
+        onApply={onApply}
+      />
       <p className="saved-note" ref={noteRef} tabIndex={-1} role="status" hidden={!saved}>
         {saved && (
           <>
