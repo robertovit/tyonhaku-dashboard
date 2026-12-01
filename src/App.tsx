@@ -369,6 +369,8 @@ export default function App() {
               <div className="view" id="view-loki" role="tabpanel" aria-labelledby="tab-loki" hidden={view !== "loki"}>
                 <LogTable
                   apps={list}
+                  activity={all}
+                  goal={goal}
                   present={present}
                   today={today}
                   xp={game.xp}
@@ -376,6 +378,7 @@ export default function App() {
                   highlight={highlight}
                   onEdit={(a) => setEdit({ app: a })}
                   onStatus={(a) => openStatus(a)}
+                  onApply={(a) => void openApply(a)}
                   onCsv={csv}
                 />
               </div>

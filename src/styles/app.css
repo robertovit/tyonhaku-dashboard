@@ -2793,3 +2793,373 @@ td .when-chip {
   display: inline-block;
   vertical-align: -1px;
 }
+
+/* ---------- Hakuloki: the activity calendar (a row per week, newest on top) ---------- */
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--inset);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+.act-cal {
+  flex: 3 1 540px;
+  min-width: 0;
+}
+.act-side {
+  flex: 2 1 300px;
+  min-width: 0;
+}
+.act-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.act-nav {
+  min-width: 44px;
+  font-size: 18px;
+}
+.act-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink);
+}
+.act-row {
+  display: grid;
+  grid-template-columns: 136px repeat(7, 34px) minmax(150px, 1fr);
+  align-items: center;
+  column-gap: 2px;
+  min-height: 32px;
+  border-radius: 4px;
+}
+.act-row.sel {
+  background: var(--sel);
+}
+.act-head {
+  font-family: var(--font-pix);
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 24px;
+}
+.act-hd {
+  text-align: center;
+}
+.act-wk {
+  display: flex;
+  flex-direction: column;
+  padding-left: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.act-wk small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.act-wk .act-now {
+  color: var(--accent-ink);
+}
+.act-day {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.act-sq {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  font-size: 13px;
+  background: var(--empty);
+  color: var(--ink);
+}
+.act-day[data-level="1"] .act-sq,
+.act-key[data-level="1"] {
+  background: var(--line);
+  color: var(--ink);
+}
+.act-day[data-level="2"] .act-sq,
+.act-key[data-level="2"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* the selected week's background is the empty square's color: outline the empty days there */
+.act-row.sel .act-day[data-level="0"]:not(.future) .act-sq {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.act-day.today .act-sq,
+.act-key.today {
+  outline: 2px solid var(--ink);
+}
+.act-day[aria-pressed="true"] .act-sq,
+.act-key.sel {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.act-day.future {
+  cursor: default;
+}
+.act-day.future .act-sq {
+  background: transparent;
+  border: 1px dashed var(--line);
+}
+.act-day:focus-visible {
+  outline: none;
+}
+.act-day:focus-visible .act-sq {
+  outline: 3px solid var(--ink-strong);
+  outline-offset: 2px;
+}
+.act-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.act-goal-h {
+  padding-left: 10px;
+}
+.act-meter {
+  flex: 1 1 auto;
+  height: 8px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.act-meter b {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.act-goal.met .act-meter b {
+  background: var(--accent);
+}
+.act-legend,
+.act-kinds {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.act-legend li,
+.act-kinds li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.act-legend .act-legend-note {
+  flex-basis: 100%;
+}
+.act-key {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-style: normal;
+  background: var(--empty);
+}
+.act-key.sel,
+.act-key.today {
+  outline-offset: 0;
+}
+.act-undated {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.act-day-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.act-day-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.act-count {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.act-count.none {
+  background: var(--sel);
+  color: var(--ink);
+}
+.act-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.act-ev {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid var(--line-2);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.act-ev:hover {
+  border-color: var(--line);
+}
+.act-n {
+  color: var(--muted);
+  min-width: 1.2em;
+}
+.act-ev-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.act-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.act-name {
+  overflow-wrap: anywhere;
+}
+.act-detail {
+  font-size: 13px;
+}
+.act-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+.act-dot.saved {
+  background: var(--st-todo);
+}
+.act-dot.sent {
+  background: var(--st-wait);
+}
+.act-dot.stage {
+  background: var(--st-int);
+}
+.act-empty p {
+  margin: 0 0 4px;
+}
+.act-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.act-back {
+  align-self: flex-start;
+  min-height: 44px;
+}
+.act-card-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.act-card h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.act-card-org {
+  margin: 0;
+  color: var(--muted);
+}
+.act-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 4px 0;
+}
+.act-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.act-facts dd {
+  margin: 0;
+}
+.act-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.timeline li.marked {
+  background: var(--sel);
+  outline: 2px solid var(--accent);
+  border-radius: 4px;
+}
+.timeline .mark-tag {
+  color: var(--accent-ink);
+  text-transform: uppercase;
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .act {
+    padding: 8px;
+  }
+  .act-cal,
+  .act-side {
+    flex-basis: 100%;
+  }
+  .act-row {
+    grid-template-columns: 54px repeat(7, minmax(0, 1fr)) 50px;
+    column-gap: 0;
+  }
+  .act-day {
+    height: 38px;
+  }
+  .act-wk {
+    padding-left: 4px;
+    font-size: 12px;
+  }
+  .act-goal,
+  .act-goal-h {
+    padding: 0 0 0 4px;
+    justify-content: flex-end;
+  }
+  .act-goal.met {
+    color: var(--accent-ink);
+  }
+  .act-range {
+    font-size: 12px;
+  }
+}

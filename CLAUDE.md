@@ -94,7 +94,14 @@ picked badge its condition, progress meter and next step; it opens on a badge ju
 one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download (always everything), a text search
 over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
 the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
-wider screens (same rows, order and filter).
+wider screens (same rows, order and filter). Above the list, the activity calendar (`ActivityCalendar.tsx`,
+`lib/activity.ts`): a row per Monday–Sunday week, newest on top (16 weeks, 8 on a phone, paged with ‹ ›), a square per
+day with its number of events (a saved place on its `d` while still `todo`, a send date, each dated stage; undated
+stages are counted below it) and the week's sent applications against the goal (counted like `weeklySeries`). It
+always shows everything, saved places too (`activity={all}`); the search and chips only filter the list. A day lists
+its events; one opens the application's card (`Timeline` with `mark` on the day, "Päivitä tila" / "Merkitse
+haetuksi" / "Muokkaa"), on a phone in place of the calendar, and "Takaisin" returns focus to the day. Roving tabindex
+with arrows, Home/End and PageUp/PageDown, never past today.
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
 `recordStatus` like the edit dialog, and a closed "Hakijamäärä ja palaute" for `n`/`nPlus`/`note`, which alone also
 saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
