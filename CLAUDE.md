@@ -85,7 +85,9 @@ pixel icons from `Pixels.tsx`, then "+ Lisää hakemus"), which becomes a bottom
 `hooks/useMedia.ts`). The open tab is marked by background, color and `aria-selected`; arrowheads (▶▼ and the pixel
 `right`/`down` chevrons) only mark controls that open content below them. Calendar = deadline, clock = waiting time.
 The open view is in the URL hash (`#varusteet`; `useView` pushes history entries and follows back/forward).
-Tänään: character with the worn shield and three meter lines, "Tulevat haastattelut" (only once there is one),
+Tänään: a small character card (the avatar is a button to Varusteet, its worn items say the rest; "Hakija LVL 4"; the
+pixel XP bar `XpBar` with "243 XP tasolle 5"; "2 / 3 hakemusta tällä viikolla", whose pencil edits the goal in place;
+the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one),
 "Tallennetut paikat" (`deadlineLabel`,
 `lib/labels.ts`) and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
@@ -113,7 +115,7 @@ stored application, a field with an error or one filled by the assistant). On a 
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
 (left arm) and carry an earned post item (right hand, `Post.tsx`); the app icons are drawn from it. The level shows
-as "LVL 4", the next level's note as "Taso 5 avaa: …".
+as "LVL 4"; a level-up toast names the new item.
 
 ## Data model
 

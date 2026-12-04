@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, type GameState } from "../lib/game";
 import { deadlineLabel, URGENT_DAYS, waitLabel } from "../lib/labels";
@@ -13,8 +13,8 @@ import { PixelIcon } from "./Pixels";
 export { URGENT_DAYS };
 
 /**
- * Character sheet: avatar with the worn shield (and a link to change it in Varusteet), level, then three short
- * lines with meters: XP to the next level, this week's applications against the goal, and the streak.
+ * Character sheet, kept small: the avatar (a button to Varusteet; the worn items show on it), "Hakija LVL 5", the
+ * XP meter to the next level and this week's applications against the goal, which the pencil changes in place.
  */
 export function PlayerPanel({
   game,
@@ -41,147 +41,234 @@ export function PlayerPanel({
     if (L.n > prevLevel.current) setBump(Date.now());
     prevLevel.current = L.n;
   }, [L.n]);
-  const w = game.weeks;
-  const segs = Math.min(8, Math.max(4, w.current + 1));
   const missing = L.to - game.xp;
+  const sent = game.weeks.thisWeek;
+  const worn = [avatarItem(L.n), shield?.name, post?.name].filter(Boolean).join(", ").toLowerCase();
   return (
     <section className="frame player" aria-labelledby="playerH">
-      <div
+      <button
+        type="button"
         className={`av-box${bump ? " up" : ""}`}
         key={bump}
-        role="img"
-        aria-label={`Hahmo tasolla ${L.n}: ${[avatarItem(L.n), shield?.name, post?.name]
-          .filter(Boolean)
-          .join(", ")
-          .toLowerCase()}`}
+        aria-label={`Hahmo tasolla ${L.n}: ${worn}. Avaa varusteet`}
+        title="Varusteet"
+        onClick={onShields}
       >
         <Avatar level={L.n} shield={shield?.id} post={post?.id} />
-      </div>
+      </button>
       <div className="player-main">
-        <div className="player-title">
-          <h2 id="playerH">Hakija</h2>
-          <span className="lvl">LVL {L.n}</span>
-          <span className="sub">
-            {L.name} · {game.xp} XP
-          </span>
+        <h2 id="playerH" className="player-title">
+          Hakija <span className="lvl">LVL {L.n}</span>
+        </h2>
+        <div
+          className="xpbar"
+          role="progressbar"
+          aria-label={`Taso ${L.n}, ${L.name}, ${game.xp} XP`}
+          aria-valuemin={L.from}
+          aria-valuemax={L.to}
+          aria-valuenow={game.xp}
+          aria-valuetext={`${missing} XP tasolle ${L.n + 1}`}
+        >
+          <XpBar pct={pct} />
         </div>
-        <p className="gear-line">
-          <span className="gear-slot">
-            <span className="k">KILPI</span>
-            <span className={shield ? "gear-name" : "sub"}>{shield ? shield.name : "Ei käytössä"}</span>
-          </span>
-          <span className="gear-slot">
-            <span className="k">POSTI</span>
-            <span className={post ? "gear-name" : "sub"}>{post ? post.name : "Ei käytössä"}</span>
-          </span>
-          <a
-            href="#varusteet"
-            className="gear-link"
-            onClick={(e) => {
-              e.preventDefault();
-              onShields();
-            }}
-          >
-            {shield || post ? "Vaihda varusteita" : "Katso varusteet"}
-          </a>
-        </p>
-        <div className="stats">
-          <div className="stat">
-            <span className="stat-text">
-              <b>{missing} XP</b> seuraavaan tasoon
-            </span>
-            <div
-              className="meter"
-              role="progressbar"
-              aria-label="XP seuraavaan tasoon"
-              aria-valuemin={L.from}
-              aria-valuemax={L.to}
-              aria-valuenow={game.xp}
-              aria-valuetext={`${missing} XP seuraavaan tasoon`}
-            >
-              <i style={{ width: `${pct}%` }} />
-            </div>
-            <span className="sub stat-note">
-              {L.n < 8 ? `Taso ${L.n + 1} avaa: ${avatarItem(L.n + 1)}` : `Taso ${L.n + 1}: Työnhaun legenda`}
-            </span>
-          </div>
-          <div className="stat">
-            <span className="stat-text">
-              Tällä viikolla{" "}
-              <b>
-                {w.thisWeek} / {goal}
-              </b>{" "}
-              {goal === 1 ? "hakemus" : "hakemusta"}
-            </span>
-            <div
-              className="meter int"
-              role="progressbar"
-              aria-label="Viikkotavoite"
-              aria-valuemin={0}
-              aria-valuemax={goal}
-              aria-valuenow={w.thisWeek}
-              aria-valuetext={`${w.thisWeek} / ${goal} hakemusta`}
-            >
-              <i style={{ width: `${Math.min((w.thisWeek / goal) * 100, 100)}%` }} />
-            </div>
-          </div>
-          <div className="stat">
-            <span className="stat-text">
-              Putki <b>{w.current} vk</b>
-              {w.best > w.current && <span className="sub"> · paras {w.best} vk</span>}
-            </span>
-            <div className="segs" role="img" aria-label={`Putki ${w.current} viikkoa, paras ${w.best}`}>
-              {Array.from({ length: segs }, (_, i) => (
-                <i key={i} className={i < w.current ? "on" : undefined} />
-              ))}
-            </div>
-          </div>
-        </div>
-        {canWrite ? <GoalInput goal={goal} onGoal={onGoal} /> : <span className="sub">Tavoite {goal} / vko</span>}
+        <span className="xp-text pix">
+          {missing} XP tasolle {L.n + 1}
+        </span>
       </div>
+      <WeekGoal sent={sent} goal={goal} canWrite={canWrite} onGoal={onGoal} />
     </section>
   );
 }
 
-function GoalInput({ goal, onGoal }: { goal: number; onGoal: (n: number) => Promise<void> }) {
+// The XP bar on the avatar's pixel grid: a frame with stepped corners, a star, then slanted blocks that fill
+// left to right (the block being filled is cut at the exact share). Units are pixels of the drawing.
+const XP_W = 121;
+const XP_H = 13;
+const SEGS = 8;
+const SEG = { x0: 12, w: 11, gap: 2, slant: 3, top: 3, mid: 7, bottom: 10 };
+const STAR = ["...0...", "..000..", "0000000", ".00000.", "..000..", ".00.00.", ".0...0."];
+const FRAME_PX: [number, number, number, number][] = [
+  [3, 0, XP_W - 6, 1],
+  [3, XP_H - 1, XP_W - 6, 1],
+  [0, 3, 1, XP_H - 6],
+  [XP_W - 1, 3, 1, XP_H - 6],
+  ...[1, XP_W - 2].flatMap((x) => [
+    [x, 2, 1, 1] as [number, number, number, number],
+    [x, XP_H - 3, 1, 1] as [number, number, number, number],
+  ]),
+  ...[2, XP_W - 3].flatMap((x) => [
+    [x, 1, 1, 1] as [number, number, number, number],
+    [x, XP_H - 2, 1, 1] as [number, number, number, number],
+  ]),
+];
+const pts = (p: [number, number][]) => p.map(([x, y]) => `${x},${y}`).join(" ");
+
+function XpBar({ pct }: { pct: number }) {
+  const clip = useId();
+  const { x0, w, gap, slant, top, mid, bottom } = SEG;
+  const filled = (pct / 100) * SEGS;
+  const full = Math.floor(filled);
+  const at = (y: number) => (slant * (bottom - y)) / (bottom - top);
+  return (
+    <svg viewBox={`0 0 ${XP_W} ${XP_H}`} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      <g className="xp-well">
+        <rect x={3} y={1} width={XP_W - 6} height={XP_H - 2} />
+        <rect x={1} y={3} width={XP_W - 2} height={XP_H - 6} />
+        <rect x={2} y={2} width={XP_W - 4} height={XP_H - 4} />
+      </g>
+      <g className="xp-frame">
+        {FRAME_PX.map(([x, y, rw, rh], i) => (
+          <rect key={i} x={x} y={y} width={rw} height={rh} />
+        ))}
+      </g>
+      <g className="xp-star">
+        {STAR.flatMap((row, y) =>
+          [...row].map((c, x) =>
+            c === "0" ? <rect key={`${x}-${y}`} x={3 + x} y={3 + y} width={1} height={1} /> : null,
+          ),
+        )}
+      </g>
+      {full < SEGS && filled > full && (
+        <clipPath id={clip}>
+          <rect x={x0 + full * (w + gap)} y={0} width={(filled - full) * (w + slant)} height={XP_H} />
+        </clipPath>
+      )}
+      {Array.from({ length: SEGS }, (_, i) => {
+        const bx = x0 + i * (w + gap);
+        const o = at(mid);
+        const upper = pts([
+          [bx + slant, top],
+          [bx + w + slant, top],
+          [bx + w + o, mid],
+          [bx + o, mid],
+        ]);
+        const lower = pts([
+          [bx + o, mid],
+          [bx + w + o, mid],
+          [bx + w, bottom],
+          [bx, bottom],
+        ]);
+        const fill = (
+          <>
+            <polygon className="xp-on" points={upper} />
+            <polygon className="xp-shade" points={lower} />
+          </>
+        );
+        return (
+          <g key={i}>
+            {i >= full && (
+              <polygon
+                className="xp-off"
+                points={pts([
+                  [bx + slant, top],
+                  [bx + w + slant, top],
+                  [bx + w, bottom],
+                  [bx, bottom],
+                ])}
+              />
+            )}
+            {i < full ? fill : i === full && filled > full ? <g clipPath={`url(#${clip})`}>{fill}</g> : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** "1 / 3 hakemusta tällä viikolla"; the pencil turns the goal into a number field until it is saved or Esc. */
+function WeekGoal({
+  sent,
+  goal,
+  canWrite,
+  onGoal,
+}: {
+  sent: number;
+  goal: number;
+  canWrite: boolean;
+  onGoal: (n: number) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(goal));
   const [saving, setSaving] = useState(false);
-  const [lastGoal, setLastGoal] = useState(goal);
-  if (goal !== lastGoal) {
-    setLastGoal(goal);
-    setDraft(String(goal));
-  }
+  const inputRef = useRef<HTMLInputElement>(null);
+  const penRef = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (editing) inputRef.current?.select();
+    else if (refocus.current) penRef.current?.focus();
+    refocus.current = false;
+  }, [editing]);
+  const close = () => {
+    refocus.current = true;
+    setEditing(false);
+  };
   const v = Math.round(Number(draft));
-  const dirty = draft !== "" && v !== goal;
+  const valid = draft !== "" && v >= 1 && v <= 50;
   const save = async () => {
-    if (!(v >= 1 && v <= 50)) return setDraft(String(goal));
-    if (v === goal) return;
+    if (!valid) return;
+    if (v === goal) return close();
     setSaving(true);
     try {
       await onGoal(v);
+      close();
     } finally {
       setSaving(false);
     }
   };
-  return (
-    <span className="goalin">
-      <label htmlFor="goalInput">Tavoite / vko</label>
-      <input
-        id="goalInput"
-        type="number"
-        min={1}
-        max={50}
-        inputMode="numeric"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void save())}
-      />
-      {dirty && (
-        <button type="button" className="linkbtn" disabled={saving} onClick={() => void save()}>
+  if (editing)
+    return (
+      <form
+        className="player-foot goalin"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor="goalInput">Tavoite / vko</label>
+        <input
+          id="goalInput"
+          ref={inputRef}
+          type="number"
+          min={1}
+          max={50}
+          inputMode="numeric"
+          value={draft}
+          aria-invalid={!valid || undefined}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), close())}
+        />
+        <button type="submit" className="linkbtn" disabled={saving || !valid}>
           {saving ? "Tallennetaan…" : "Tallenna"}
         </button>
+        <button type="button" className="linkbtn" disabled={saving} onClick={close}>
+          Peru
+        </button>
+      </form>
+    );
+  return (
+    <p className="player-foot">
+      <span>
+        <b className="pix">
+          {sent} / {goal}
+        </b>{" "}
+        {goal === 1 ? "hakemus" : "hakemusta"} tällä viikolla
+      </span>
+      {canWrite && (
+        <button
+          type="button"
+          ref={penRef}
+          className="icon-btn"
+          aria-label={`Muuta viikkotavoitetta (nyt ${goal})`}
+          title="Muuta viikkotavoitetta"
+          onClick={() => {
+            setDraft(String(goal));
+            setEditing(true);
+          }}
+        >
+          <PixelIcon name="pencil" />
+        </button>
       )}
-    </span>
+    </p>
   );
 }
 

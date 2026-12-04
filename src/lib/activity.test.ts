@@ -105,9 +105,7 @@ describe("activity weeks", () => {
     const p0 = activityWeeks(events, list, today, 5, 8, 0);
     const p1 = activityWeeks(events, list, today, 5, 8, 1);
     expect(p1[0].key).toBe(weekKey("2026-09-28"));
-    expect(p1[0].key).toBe(
-      new Date(Date.parse(`${p0.at(-1)!.key}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10),
-    );
+    expect(p1[0].key).toBe(new Date(Date.parse(`${p0.at(-1)!.key}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10));
     expect(p1.every((w) => !w.isNow)).toBe(true);
     expect(p1.flatMap((w) => w.days).some((d) => d.total > 0)).toBe(true); // 30.9.
   });

@@ -33,6 +33,9 @@
   --danger: #f0a291;
   --backdrop: rgba(8, 11, 9, 0.82);
   --av-bg: #141915;
+  --xp-well: #141915; /* XP bar: its inside; then the empty blocks and the lower half of a filled one */
+  --xp-off: #2b4632;
+  --xp-shade: #9fcb3f;
   --font-pix: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-body: "M PLUS Rounded 1c", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
@@ -67,6 +70,9 @@
     --danger: #b3261e;
     --backdrop: rgba(20, 25, 21, 0.55);
     --av-bg: #27362d;
+    --xp-well: #1d2822;
+    --xp-off: #2b4632;
+    --xp-shade: #8cb82e;
     color-scheme: light;
   }
 }
@@ -99,6 +105,9 @@
   --danger: #b3261e;
   --backdrop: rgba(20, 25, 21, 0.55);
   --av-bg: #27362d;
+  --xp-well: #1d2822;
+  --xp-off: #2b4632;
+  --xp-shade: #8cb82e;
   color-scheme: light;
 }
 
@@ -560,11 +569,12 @@ input[type="radio"] {
 
 /* ---------- Tänään: player ---------- */
 .player {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 440px);
+  justify-content: start;
+  gap: 14px 20px;
   align-items: center;
-  padding: 24px 28px;
+  padding: 18px 22px;
 }
 .av-box {
   width: 128px;
@@ -580,6 +590,20 @@ input[type="radio"] {
 .av-box svg {
   width: 112px;
   height: 112px;
+}
+.player .av-box {
+  width: 104px;
+  height: 104px;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.player .av-box svg {
+  width: 92px;
+  height: 92px;
+}
+.player .av-box:hover {
+  border-color: var(--accent);
 }
 .av-box.up svg {
   animation: avup 0.9s steps(6);
@@ -599,53 +623,64 @@ input[type="radio"] {
   }
 }
 .player-main {
-  flex: 1 1 320px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
-.player-title {
+.player .player-title {
+  margin: 0;
   display: flex;
-  align-items: baseline;
-  gap: 4px 16px;
-  flex-wrap: wrap;
-}
-.player-title h2 {
-  font-size: 28px;
+  flex-direction: column;
+  font-size: 26px;
+  line-height: 1.15;
   text-transform: none;
 }
 .player-title .lvl {
   font-family: var(--font-pix);
-  font-size: 22px;
+  font-size: 18px;
   color: var(--accent-ink);
 }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px 20px;
+.xpbar svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.xp-well {
+  fill: var(--xp-well);
 }
-.stat-text {
+.xp-frame {
+  fill: var(--frame);
+}
+.xp-star,
+.xp-on {
+  fill: var(--accent);
+}
+.xp-shade {
+  fill: var(--xp-shade);
+}
+.xp-off {
+  fill: var(--xp-off);
+}
+.xp-text {
   font-size: 15px;
 }
-.stat-text b {
-  font-family: var(--font-pix);
+.player-foot {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 2px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  min-height: 44px;
+}
+.player-foot b {
   font-weight: 400;
   font-size: 18px;
   color: var(--ink-strong);
-}
-.goalin {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 15px;
 }
 .goalin label {
   color: var(--muted);
@@ -656,29 +691,23 @@ input[type="radio"] {
   font-size: 18px;
   padding: 0 10px;
 }
-
-/* ---------- Tänään: quests ---------- */
-/* ---------- Tänään: character's shield line ---------- */
-.gear-line {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-}
-.gear-line .k {
-  font-family: var(--font-pix);
-  color: var(--muted);
-  font-size: 15px;
-}
-.gear-name {
-  font-family: var(--font-pix);
-  color: var(--accent-ink);
-}
-.gear-link {
-  min-height: 32px;
+.icon-btn {
+  background: none;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  color: var(--accent-ink);
+}
+.icon-btn .pxicon {
+  width: 16px;
+  height: 16px;
 }
 
 /* ---------- Tänään: deadline and waiting chips ---------- */
@@ -2150,23 +2179,22 @@ td .hist .timeline {
     display: inline;
   }
   .player {
-    gap: 14px;
+    gap: 12px 14px;
+    padding: 14px 16px;
   }
-  .av-box {
+  .player .av-box {
     width: 84px;
     height: 84px;
-    flex-basis: 84px;
   }
-  .av-box svg {
+  .player .av-box svg {
     width: 72px;
     height: 72px;
   }
-  .player-main {
-    flex-basis: calc(100% - 100px);
+  .player {
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  .player .player-title {
+    font-size: 22px;
   }
   .items {
     display: grid;
@@ -2705,31 +2733,6 @@ td .when-chip {
 }
 
 @media (max-width: 720px) {
-  /* character: avatar beside the title and shield, the meters full width under them */
-  .player {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 12px 14px;
-    align-items: start;
-  }
-  .player-main {
-    display: contents;
-  }
-  .player-title,
-  .gear-line {
-    grid-column: 2;
-  }
-  .player .av-box {
-    grid-row: 1 / span 2;
-  }
-  .player .stats,
-  .player .goalin,
-  .player-main > .sub {
-    grid-column: 1 / -1;
-  }
-  .player-title h2 {
-    font-size: 22px;
-  }
   dialog.dlg.quick {
     width: 100vw;
     max-width: 100vw;
@@ -2756,17 +2759,6 @@ td .when-chip {
     flex: 1 1 100%;
     justify-content: center;
   }
-}
-
-/* ---------- Tänään: the next level's note, the gear slots ---------- */
-.stat-note {
-  font-size: 13px;
-}
-.gear-slot {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
 }
 
 /* ---------- Varusteet: the post series cards ---------- */

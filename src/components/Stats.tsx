@@ -1,3 +1,4 @@
+import type { GameState } from "../lib/game";
 import { hadInterview, hadOffer } from "../lib/history";
 import { STATUS, TYPES, type Application, type Status } from "../lib/model";
 import { competition, funnel, orgRanking, summary, typeCounts, type WeekBucket } from "../lib/stats";
@@ -15,11 +16,13 @@ export function StatsView({
   present,
   weeks,
   goal,
+  streak,
 }: {
   apps: Application[];
   present: Status[];
   weeks: WeekBucket[];
   goal: number;
+  streak: GameState["weeks"];
 }) {
   const s = summary(apps);
   const ints = [...new Set(s.interviews.map((a) => a.org))];
@@ -54,7 +57,7 @@ export function StatsView({
         ))}
       </section>
 
-      <WeeksPanel weeks={weeks} goal={goal} />
+      <WeeksPanel weeks={weeks} goal={goal} streak={streak} />
 
       <section className="frame" aria-labelledby="outH">
         <div className="ph">
@@ -163,7 +166,8 @@ export function StatsView({
 }
 
 /** Applications per ISO week against the weekly goal. */
-function WeeksPanel({ weeks, goal }: { weeks: WeekBucket[]; goal: number }) {
+/** Weekly chart; the subtitle has the goal weeks and the streak of weeks in a row that reached the goal. */
+function WeeksPanel({ weeks, goal, streak }: { weeks: WeekBucket[]; goal: number; streak: GameState["weeks"] }) {
   const past = weeks.filter((w) => !w.isNow);
   const met = past.filter((w) => w.count >= goal).length;
   return (
@@ -172,6 +176,8 @@ function WeeksPanel({ weeks, goal }: { weeks: WeekBucket[]; goal: number }) {
         <h2 id="weeksH">Viikot</h2>
         <span className="sub">
           {past.length ? `tavoite saavutettu ${met} / ${past.length}` : "hakemukset ISO-viikoittain"}
+          {" · "}
+          putki {streak.current} vk{streak.best > streak.current && `, paras ${streak.best} vk`}
         </span>
       </div>
       <WeeklyChart weeks={weeks} goal={goal} />
