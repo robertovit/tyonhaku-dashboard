@@ -115,7 +115,7 @@ stored application, a field with an error or one filled by the assistant). On a 
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
 (left arm) and carry an earned post item (right hand, `Post.tsx`); the app icons are drawn from it. The level shows
-as "LVL 4", the next level's note as "Taso 5 avaa: …".
+as "LVL 4"; a level-up toast names the new item.
 
 ## Data model
 
