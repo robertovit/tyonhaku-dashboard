@@ -361,7 +361,7 @@ export default function App() {
               >
                 {view === "tilastot" &&
                   (list.length ? (
-                    <StatsView apps={list} present={present} weeks={weeks} goal={goal} />
+                    <StatsView apps={list} present={present} weeks={weeks} goal={goal} streak={game.weeks} />
                   ) : (
                     <p className="frame sub">Tilastot näkyvät, kun ensimmäinen hakemus on lähetetty.</p>
                   ))}
