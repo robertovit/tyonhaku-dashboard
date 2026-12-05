@@ -360,10 +360,8 @@ export function QuestPanel({
             const panel = `q-${f.app.id}`;
             const quiet = f.days >= QUIET_DAYS;
             const box = quiet ? " quiet" : f.days >= LONG_WAIT_DAYS ? " long" : "";
-            const notes = [
-              quiet && "ei vastausta yli 3 kuukauteen",
-              f.app.asked && `kysyit tilannetta ${fmtDate(f.app.asked)}`,
-            ].filter((x): x is string => !!x);
+            // a grey box says it all: no date or note beside it, only the screen reader hears why
+            const notes = f.app.asked ? [`kysyit tilannetta ${fmtDate(f.app.asked)}`] : [];
             return (
               <li key={f.app.id} className={open ? "open" : undefined}>
                 <button
@@ -377,7 +375,11 @@ export function QuestPanel({
                     setTplId(null);
                   }}
                 >
-                  <span className={`day-box wait${box}`} aria-hidden="true">
+                  <span
+                    className={`day-box wait${box}`}
+                    aria-hidden="true"
+                    title={quiet ? "Ei vastausta yli 3 kuukauteen" : undefined}
+                  >
                     <b className="pix">{f.days}</b>
                     <small>pv</small>
                   </span>
@@ -391,9 +393,9 @@ export function QuestPanel({
                     )}
                   </span>
                   <span className="box-when none">
-                    {when(f)}
+                    {!quiet && when(f)}
                     <span className="vh">
-                      {" · "}
+                      {!quiet && " · "}
                       {waitLabel(f.days).toLowerCase()}
                       {quiet && " · ei vastausta yli 3 kuukauteen"}
                     </span>
@@ -404,7 +406,8 @@ export function QuestPanel({
                   <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${f.app.org}`}>
                     <span className="sub">
                       <span className="box-date" aria-hidden="true">
-                        {waitLabel(f.days)} · {when(f).toLowerCase()}
+                        {waitLabel(f.days)}
+                        {!quiet && ` · ${when(f).toLowerCase()}`}
                         {(notes.length > 0 || f.app.url) && " · "}
                       </span>
                       {notes.map((n, i) => (

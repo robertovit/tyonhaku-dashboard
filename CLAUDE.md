@@ -93,7 +93,8 @@ first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended 
 `deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
 `URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links,
 "Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
-filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely, closed one at a time with
+filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely; the grey box alone says so, with no date
+beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
 "Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
 "Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
