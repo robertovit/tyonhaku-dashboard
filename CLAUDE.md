@@ -88,8 +88,11 @@ The open view is in the URL hash (`#varusteet`; `useView` pushes history entries
 Tänään: a small character card (the avatar is a button to Varusteet, its worn items say the rest; "Hakija LVL 4"; the
 pixel XP bar `XpBar` with "243 XP tasolle 5"; "2 / 3 hakemusta tällä viikolla", whose pencil edits the goal in place;
 the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one),
-"Tallennetut paikat" (`deadlineLabel`,
-`lib/labels.ts`) and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
+"Tallennetut paikat" (three
+first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
+`deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
+`URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links,
+"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked

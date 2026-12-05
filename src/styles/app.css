@@ -2447,18 +2447,111 @@ td .when-chip {
   font-size: 14px;
 }
 
-/* ---------- Tänään: saved places' heading ---------- */
-.soon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--accent-ink);
+/* ---------- Tänään: saved places (day box, three first) ---------- */
+.todo-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto 12px;
+  gap: 4px 14px;
+  min-height: 58px;
+  padding: 6px 14px;
 }
-.soon .pxicon {
-  width: 14px;
-  height: 14px;
+.todo-item .what {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.todo-item .role {
+  color: var(--muted);
+}
+.day-box {
+  height: 44px;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  color: var(--ink);
+}
+.day-box b {
+  font-weight: 400;
+  font-size: 20px;
+}
+.day-box small {
+  font-size: 11px;
+  font-weight: 700;
+}
+.day-box.urgent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.day-box.none,
+.day-box.past {
+  color: var(--muted);
+}
+.todo-when {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.todo-when.urgent {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.todo-when.none,
+.todo-when.past {
+  color: var(--muted);
+}
+.todo-detail {
+  padding-left: 80px;
+}
+.todo-date {
+  display: none;
+}
+@media (min-width: 721px) {
+  .todo-detail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .todo-detail .q-actions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 720px) {
+  .todo-item {
+    grid-template-columns: 52px minmax(0, 1fr) 12px;
+    gap: 4px 12px;
+    padding: 6px 8px;
+  }
+  .todo-item .what > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .todo-item .role {
+    font-size: 14px;
+  }
+  .todo-item .sep {
+    display: none;
+  }
+  /* the deadline stays in the button's name; its visible copy is in the opened row */
+  .todo-when {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .todo-date {
+    display: inline;
+  }
+  .todo-detail {
+    padding: 0 8px 12px;
+  }
 }
 
 /* ---------- Hakuloki: save feedback ---------- */

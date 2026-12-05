@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayDiff, deadlineIso } from "./dates";
 import { milestoneProgress } from "./game";
-import { appsText, deadlineLabel, savedText, sentLabel, waitLabel } from "./labels";
+import { appsText, deadlineBadge, deadlineLabel, savedText, sentLabel, waitLabel } from "./labels";
 
 const today = "2026-11-27";
 const label = (end: string) => {
@@ -26,6 +26,20 @@ describe("deadline and waiting texts", () => {
     });
     expect(label("3.12.2026")).toMatchObject({ text: "Haku päättyy 6 pv päästä", date: "3.12." });
     expect(label("")).toEqual({ text: "Ei määräaikaa", date: "", tone: "none" });
+  });
+  it("puts the days left in the saved place's day box", () => {
+    const badge = (end: string) => {
+      const deadline = deadlineIso({ d: today, end });
+      return deadlineBadge(end, deadline, deadline ? dayDiff(today, deadline) : null);
+    };
+    expect(badge("30.11.")).toEqual({ big: "3", unit: "pv", tone: "urgent", when: "Haku päättyy ma 30.11." });
+    expect(badge("9.12.")).toEqual({ big: "12", unit: "pv", tone: "soon", when: "Haku päättyy ke 9.12." });
+    expect(badge("28.11.")).toMatchObject({ big: "1", tone: "urgent", when: "Haku päättyy huomenna 28.11." });
+    expect(badge("27.11.")).toEqual({ big: "0", unit: "tänään", tone: "urgent", when: "Haku päättyy tänään" });
+    expect(badge("20.11.")).toEqual({ big: "!", unit: "päättyi", tone: "past", when: "Haku päättyi 20.11." });
+    expect(badge("Jatkuva haku")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
+    expect(badge("")).toEqual({ big: "–", unit: "ei pvm", tone: "none", when: "Ei määräaikaa" });
+    expect(badge("pian")).toMatchObject({ big: "–", when: "Määräaika: pian" });
   });
   it("counts the wait in days", () => {
     expect(waitLabel(47)).toBe("Odottanut 47 pv");

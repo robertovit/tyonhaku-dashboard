@@ -19,6 +19,8 @@ export const fmtDate = (iso: string) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)
 /** "31.1.2027": a date with its year, as the deadline picker stores it. */
 export const finDate = (iso: string) => `${fmtDate(iso)}${iso.slice(0, 4)}`;
 const WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
+/** "su 31.1." */
+export const shortDate = (iso: string) => `${WEEKDAYS[weekday(iso)]} ${fmtDate(iso)}`;
 /** "su 31.1.2027" */
 export const longDate = (iso: string) => `${WEEKDAYS[weekday(iso)]} ${finDate(iso)}`;
 /** Monday = 0 … Sunday = 6 */

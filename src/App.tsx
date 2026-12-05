@@ -24,6 +24,8 @@ import { UserFacingError } from "./lib/store";
 import { AUTH_MSG, LOGIN_URL } from "./lib/web";
 
 const WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
+/** Saved places: an open deadline 0, no date 1, an ended deadline 2. */
+const todoRank = (t: TodoItem) => (t.daysLeft == null ? 1 : t.daysLeft < 0 ? 2 : 0);
 const REPO_URL = "https://github.com/robertovit/tyonhaku-dashboard";
 
 export default function App() {
@@ -67,7 +69,13 @@ export default function App() {
           const deadline = deadlineIso(app);
           return { app, deadline, daysLeft: deadline ? dayDiff(today, deadline) : null };
         })
-        .sort((x, y) => (x.deadline ?? "9999").localeCompare(y.deadline ?? "9999") || x.app.d.localeCompare(y.app.d)),
+        // Open deadlines first, soonest on top, then those without a date, and ended ones last: the panel shows three.
+        .sort(
+          (x, y) =>
+            todoRank(x) - todoRank(y) ||
+            (x.deadline ?? "").localeCompare(y.deadline ?? "") ||
+            x.app.d.localeCompare(y.app.d),
+        ),
     [all, today],
   );
   const game = useMemo(() => (apps ? gameState(list, goal, today) : null), [apps, list, goal, today]);
