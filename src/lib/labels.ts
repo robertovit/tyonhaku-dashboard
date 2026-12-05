@@ -1,5 +1,5 @@
 // Texts for the Today lists: a saved ad's deadline (calendar) and how long a sent application has waited (clock).
-import { fmtDate } from "./dates";
+import { fmtDate, shortDate } from "./dates";
 import type { Status } from "./model";
 
 /** Days left before a saved ad's deadline counts as urgent (shown on the Tänään badge). */
@@ -27,6 +27,28 @@ export function deadlineLabel(
   if (daysLeft === 0) return { text: "Haku päättyy tänään", date, tone };
   if (daysLeft === 1) return { text: "Haku päättyy huomenna", date, tone };
   return { text: `Haku päättyy ${daysLeft} pv päästä`, date, tone };
+}
+
+/**
+ * The day box of a saved place: days left in big type ("3" over "pv"), "0 tänään", "! päättyi", "∞ jatkuva" or
+ * "– ei pvm"; `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
+ */
+export function deadlineBadge(
+  end: string,
+  deadline: string | null,
+  daysLeft: number | null,
+): { big: string; unit: string; tone: DeadlineTone; when: string } {
+  if (deadline == null || daysLeft == null) {
+    const { text } = deadlineLabel(end, deadline, daysLeft);
+    return /jatkuva/i.test(end)
+      ? { big: "∞", unit: "jatkuva", tone: "none", when: text }
+      : { big: "–", unit: "ei pvm", tone: "none", when: text };
+  }
+  if (daysLeft < 0) return { big: "!", unit: "päättyi", tone: "past", when: `Haku päättyi ${fmtDate(deadline)}` };
+  const tone = daysLeft <= URGENT_DAYS ? "urgent" : "soon";
+  if (daysLeft === 0) return { big: "0", unit: "tänään", tone, when: "Haku päättyy tänään" };
+  if (daysLeft === 1) return { big: "1", unit: "pv", tone, when: `Haku päättyy huomenna ${fmtDate(deadline)}` };
+  return { big: String(daysLeft), unit: "pv", tone, when: `Haku päättyy ${shortDate(deadline)}` };
 }
 
 /** "Odottanut 47 pv" */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, type GameState } from "../lib/game";
-import { deadlineLabel, URGENT_DAYS, waitLabel } from "../lib/labels";
+import { deadlineBadge, URGENT_DAYS, waitLabel } from "../lib/labels";
 import { interviewLabel, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
 import type { PostItem } from "../lib/post";
@@ -541,9 +541,13 @@ export function InterviewPanel({
   );
 }
 
+/** How many saved places Tallennetut paikat shows before "Näytä kaikki". */
+export const TODOS_SHOWN = 3;
+
 /**
- * Saved places not applied for yet, soonest deadline first. The heading counts the deadlines that are near.
- * "Merkitse haetuksi" opens a short confirmation (send date); the XP shows after the save.
+ * Saved places not applied for yet, soonest deadline first, three at a time: marking one applied lifts the next into
+ * view. A row is the day box (days left), employer and role, and on a wide screen the deadline; it opens like the
+ * follow-ups, with the links and "Merkitse haetuksi" / "Muokkaa". The XP shows after the save.
  */
 export function TodoPanel({
   items,
@@ -557,84 +561,120 @@ export function TodoPanel({
   onApply: (a: Application) => Promise<boolean>;
   onEdit: (a: Application) => void;
 }) {
-  const { listRef, headRef, run, busy } = useRefocus(items.map((t) => t.app.id));
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const closeRow = useCallback(() => setOpenId(null), []);
+  const { listRef, headRef, run, busy } = useRefocus(
+    items.map((t) => t.app.id),
+    closeRow,
+  );
   // Shown once there has been something to show, so focus has a place when the last one is marked applied.
   const [seen, setSeen] = useState(items.length > 0);
   if (items.length && !seen) setSeen(true);
   if (!seen) return null;
-  const urgent = items.filter((t) => t.daysLeft != null && t.daysLeft >= 0 && t.daysLeft <= URGENT_DAYS).length;
+  const shown = all ? items : items.slice(0, TODOS_SHOWN);
   return (
     <section className="frame" aria-labelledby="todoH">
       <div className="ph">
         <h2 id="todoH" ref={headRef} tabIndex={-1}>
           Tallennetut paikat
         </h2>
-        {urgent > 0 && (
-          <span className="soon">
-            <PixelIcon name="calendar" />
-            {urgent} {urgent === 1 ? "päättyy" : "päättyvät"} {URGENT_DAYS} pv sisällä
+        {items.length > 0 && (
+          <span className="count" aria-label={`${items.length} tallennettua`}>
+            {items.length}
           </span>
         )}
-        <span className="sub">Ilmoitukset, joihin aiot hakea · määräaika ensin</span>
       </div>
       {!items.length && <p className="sub">Ei tallennettuja paikkoja. Kaikki on haettu.</p>}
-      <ul className="todos" ref={listRef}>
-        {items.map((t) => (
-          <li key={t.app.id} className={`todo${t.daysLeft != null && t.daysLeft < 0 ? " past" : ""}`}>
-            <span className="what">
-              <b>{t.app.org}</b>
-              {t.app.role && ` · ${t.app.role}`}
-              {t.app.url && (
-                <>
-                  {" "}
-                  <a href={t.app.url} target="_blank" rel="noopener">
-                    ilmoitus ↗
-                  </a>
-                </>
-              )}
-              {t.app.links.map((l, i) => (
-                <span key={l}>
-                  {" · "}
-                  <a href={l} target="_blank" rel="noopener">
-                    {i + 2}. linkki ↗
-                  </a>
+      <ul className="q-list saved-list" ref={listRef}>
+        {shown.map((t) => {
+          const { app } = t;
+          const open = app.id === openId;
+          const panel = `t-${app.id}`;
+          const badge = deadlineBadge(app.end, t.deadline, t.daysLeft);
+          return (
+            <li key={app.id} className={open ? "open" : undefined}>
+              <button
+                type="button"
+                className="q-item todo-item"
+                data-row={app.id}
+                aria-expanded={open}
+                aria-controls={panel}
+                onClick={() => setOpenId(open ? null : app.id)}
+              >
+                <span className={`day-box ${badge.tone}`} aria-hidden="true">
+                  <b className="pix">{badge.big}</b>
+                  <small>{badge.unit}</small>
                 </span>
-              ))}
-            </span>
-            <DeadlineChip item={t} />
-            {canWrite && (
-              <span className="todo-actions">
-                <button
-                  type="button"
-                  className="btn sel"
-                  data-row={t.app.id}
-                  disabled={busy}
-                  onClick={() => void run(t.app.id, () => onApply(t.app))}
-                >
-                  Merkitse haetuksi
-                </button>
-                <button type="button" className="btn" onClick={() => onEdit(t.app)}>
-                  Muokkaa
-                </button>
-              </span>
-            )}
-          </li>
-        ))}
+                <span className="what">
+                  <b>{app.org}</b>
+                  {app.role && (
+                    <span className="role">
+                      <span className="sep"> · </span>
+                      {app.role}
+                    </span>
+                  )}
+                </span>
+                <span className={`todo-when ${badge.tone}`}>{badge.when}</span>
+                <PixelIcon name={open ? "down" : "right"} />
+              </button>
+              {open && (
+                <div className="q-detail todo-detail" id={panel} role="group" aria-label={`Toiminnot: ${app.org}`}>
+                  <span className="sub">
+                    <span className="todo-date" aria-hidden="true">
+                      {badge.when}
+                      {(app.url || app.links.length > 0) && " · "}
+                    </span>
+                    {app.url && (
+                      <a href={app.url} target="_blank" rel="noopener">
+                        ilmoitus ↗
+                      </a>
+                    )}
+                    {app.links.map((l, i) => (
+                      <span key={l}>
+                        {(app.url || i > 0) && " · "}
+                        <a href={l} target="_blank" rel="noopener">
+                          {i + 2}. linkki ↗
+                        </a>
+                      </span>
+                    ))}
+                  </span>
+                  {canWrite ? (
+                    <div className="q-actions">
+                      <button
+                        type="button"
+                        className="btn sel"
+                        disabled={busy}
+                        onClick={() => void run(app.id, () => onApply(app))}
+                      >
+                        Merkitse haetuksi
+                      </button>
+                      <button type="button" className="btn" onClick={() => onEdit(app)}>
+                        Muokkaa
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="sub">Vain luku</span>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {items.length > TODOS_SHOWN && (
+        <button
+          type="button"
+          className="btn more"
+          aria-expanded={all}
+          onClick={() => {
+            if (all && !items.slice(0, TODOS_SHOWN).some((t) => t.app.id === openId)) setOpenId(null);
+            setAll(!all);
+          }}
+        >
+          {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki (${items.length})`}
+        </button>
+      )}
     </section>
-  );
-}
-
-/** Calendar + "Haku päättyy 3 pv päästä" (the date beside it). */
-function DeadlineChip({ item }: { item: TodoItem }) {
-  const { text, date, tone } = deadlineLabel(item.app.end, item.deadline, item.daysLeft);
-  return (
-    <span className={`when-chip deadline ${tone}`}>
-      <PixelIcon name="calendar" />
-      <span>
-        {text}
-        {date && <span className="date"> · {date}</span>}
-      </span>
-    </span>
   );
 }
