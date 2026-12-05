@@ -270,7 +270,7 @@ export function LogTable({
                           </span>
                         ))}
                         {a.note && <span className={`detail${hi ? " hi" : ""}`}>{hi ? `★ ${a.note}` : a.note}</span>}
-                        {a.events.length > 0 && (
+                        {(a.events.length > 0 || !!a.asked) && (
                           <details className="hist">
                             <summary>
                               <PixelIcon name="right" />

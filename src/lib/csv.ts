@@ -10,6 +10,7 @@ const COLUMNS: [string, (a: Application) => string | number | null][] = [
   ["Tila", (a) => STATUS[a.status].label],
   ["Haastattelu", (a) => interviewText(a.interviewAt)],
   ["Vaiheet", (a) => a.events.map((e) => `${STATUS[e.status].label} ${e.d || "(pvm ei tiedossa)"}`).join("; ")],
+  ["Kysytty", (a) => a.asked],
   ["Lisätieto", (a) => a.note],
   ["Hakijoita", (a) => (a.n == null ? "" : `${a.n}${a.nPlus ? "+" : ""}`)],
   ["Hakutapa", (a) => a.how],

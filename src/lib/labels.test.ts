@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayDiff, deadlineIso } from "./dates";
 import { milestoneProgress } from "./game";
-import { appsText, deadlineBadge, deadlineLabel, savedText, sentLabel, waitLabel } from "./labels";
+import { appsText, deadlineBadge, deadlineLabel, inquiryMessage, savedText, sentLabel, waitLabel } from "./labels";
 
 const today = "2026-11-27";
 const label = (end: string) => {
@@ -64,5 +64,15 @@ describe("log and status texts", () => {
     expect(appsText(12)).toBe("12 hakemusta");
     expect(savedText(1)).toBe("1 tallennettu paikka");
     expect(savedText(3)).toBe("3 tallennettua paikkaa");
+  });
+});
+
+describe("inquiryMessage", () => {
+  it("names the role and the send day", () => {
+    expect(inquiryMessage({ role: "Data Engineer", d: "2026-10-20" })).toBe(
+      "Hei,\n\nLähetin 20.10. hakemuksen tehtävään Data Engineer. Onko haku jo edennyt, ja milloin päätöksiä on " +
+        "odotettavissa? Olen edelleen kiinnostunut tehtävästä.\n\nYstävällisin terveisin",
+    );
+    expect(inquiryMessage({ role: " ", d: "2026-10-20" })).toContain("Lähetin 20.10. hakemuksen teille.");
   });
 });

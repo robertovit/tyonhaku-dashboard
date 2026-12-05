@@ -92,8 +92,12 @@ the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once 
 first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
 `deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
 `URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links,
-"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
-"Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
+"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
+filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely; the grey box alone says so, with no date
+beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
+"Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
+"Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
+"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
 one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download (always everything), a text search
@@ -123,7 +127,7 @@ as "LVL 4"; a level-up toast names the new item.
 ## Data model
 
 `applications/<id>` holds `ApplicationDoc` (see `model.ts`); the goal is `{weekly}`.
-Every document carries `schema` (currently 4). When adding fields: bump `SCHEMA`, give the field a default in
+Every document carries `schema` (currently 5). When adding fields: bump `SCHEMA`, give the field a default in
 `normalize()` so old documents keep working, add it to `toDoc()`, and to `KEEP_IF_MISSING` in
 `functions/api/applications/[id].ts` so a save from an older installed app keeps it.
 Second links (schema 3): `links` holds more links to the same ad (the employer's page beside a LinkedIn ad), shown as
@@ -134,6 +138,9 @@ dialog when the status is Haastattelu (`InterviewField`). Today's "Tulevat haast
 status `int` with a time, soonest first) has "Siirrä" (the status dialog focused on the time) and "Peru" (confirmed;
 clears the time, keeps status and history). A passed one stays until its day ends, then asks "miten meni?" with
 "Päivitä tila". CSV column "Haastattelu".
+Inquiry (schema 5): `asked` is the day the applicant last asked the employer how the search is going ("" = never;
+not kept for `todo`). It shows in the timeline as "Kysyin tilannetta" (before the stages dated after it), is corrected
+or removed under "Korjaa historiaa", and is the CSV column "Kysytty".
 The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
 year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
 typed until changed. `todayIso()` is the device's local day (not UTC).
@@ -170,7 +177,8 @@ week 53 of 2026); `weekLabel` shows "vko 53", with the year when it is not this 
 `count` reaches `required`, and `badgeProgress` gives the same count to the UI (`unit`/`next` only where a running
 count helps). Badges give no XP. Oma tahti (`pace`) counts distinct weeks with a sent application
 (`GameState.activeWeeks`, from the send dates only, any goal, pauses allowed), 4 to earn. Räätälöijä counts sent
-applications with a CV version recorded (the same as the +5 XP part).
+applications with a CV version recorded (the same as the +5 XP part). "Kysyin tilannetta" gives +2 XP per application
+(`GameState.asked`, `XP_RULES.inquiry`), counted from its own day.
 `xpParts`/`xpForApp` give one application's XP (0 for `todo`); `badgeWeeks` replays the applications to date each badge (the week's Monday)
 (a dated stage from its own day). Outcome XP, badges and the funnel count the stages reached (`hadInterview`, …),
 so a rejection after an interview keeps the interview (10 → 60 → 63); an offer counts as an interview too. The

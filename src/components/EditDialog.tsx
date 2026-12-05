@@ -42,6 +42,8 @@ interface Draft {
   url: string;
   links: string[];
   interviewAt: string;
+  /** Day of the last inquiry ("Kysyin tilannetta"); shown and corrected in the history. */
+  asked: string;
   /** The history as it will be saved (corrections included), without the stage the new status adds. */
   events: StageEvent[];
   /** Day of the stage the new status adds ("" = not known). Kept apart from `d`, the send date. */
@@ -81,6 +83,7 @@ const fromApp = (a: Application | null, today: string): Draft =>
         url: "",
         links: [],
         interviewAt: "",
+        asked: "",
         events: [],
         eventDate: today,
       };
@@ -103,6 +106,7 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
     url: cleanUrl(draft.url.trim()),
     links: draft.links,
     interviewAt: draft.status === "todo" ? "" : draft.interviewAt,
+    asked: draft.status === "todo" ? "" : draft.asked,
     status: draft.status,
     type: draft.type,
     n: n != null && n >= 0 ? n : null,

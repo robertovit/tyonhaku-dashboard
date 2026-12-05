@@ -13,7 +13,7 @@ export interface StageEvent {
 }
 
 /** Current shape of a stored application document. Bump SCHEMA and extend normalize() when fields change. */
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 export interface ApplicationDoc {
   schema: number;
@@ -38,6 +38,8 @@ export interface ApplicationDoc {
   events: StageEvent[]; // stages reached after sending (interview, offer, rejection); `d` above stays the send date
   /** The next interview, local wall time "YYYY-MM-DDTHH:MM" or a day "YYYY-MM-DD"; "" = none (schema 4). */
   interviewAt: string;
+  /** The day the applicant last asked the employer how the search is going (YYYY-MM-DD); "" = never (schema 5). */
+  asked: string;
 }
 
 export interface Application extends ApplicationDoc {
@@ -129,6 +131,7 @@ export function normalize(id: string, raw: Record<string, unknown> | undefined, 
     snoozeUntil: ISO_DATE.test(str(x.snoozeUntil)) ? str(x.snoozeUntil) : "",
     events: cleanEvents(x.events, st),
     interviewAt: st !== "todo" && INTERVIEW_AT.test(str(x.interviewAt)) ? str(x.interviewAt) : "",
+    asked: st !== "todo" && ISO_DATE.test(str(x.asked)) ? str(x.asked) : "",
     top: /n(r|ro)\.? ?1\b/i.test(note),
   };
 }
@@ -156,6 +159,7 @@ export function toDoc(a: Application | ApplicationDoc): ApplicationDoc {
     snoozeUntil: a.snoozeUntil,
     events: a.events.map((e) => ({ status: e.status, d: e.d })),
     interviewAt: a.interviewAt,
+    asked: a.asked,
   };
 }
 

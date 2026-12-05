@@ -44,7 +44,8 @@ export const withEarlierInterview = (events: StageEvent[], d: string): StageEven
 
 /** The application as it was at the end of `day`: stages dated later are not reached yet. Undated stages count
  *  from the application date, as before the history existed. */
-export function asOf<T extends { status: Status; events: StageEvent[] }>(a: T, day: string): T {
+export function asOf<T extends { status: Status; events: StageEvent[]; asked?: string }>(a: T, day: string): T {
+  if (a.asked && a.asked > day) a = { ...a, asked: "" };
   const events = a.events.filter((e) => !e.d || e.d <= day);
   if (events.length === a.events.length) return a;
   const status: Status =
@@ -58,10 +59,15 @@ export interface TimelineRow {
   label: string;
 }
 /** Rows for the history view: sent, then each stage; a status set back to "Ei vastausta" shows last. */
-export function timeline(a: { d: string; status: Status; events: StageEvent[] }): TimelineRow[] {
+export function timeline(a: { d: string; status: Status; events: StageEvent[]; asked?: string }): TimelineRow[] {
   if (a.status === "todo") return [{ key: "todo", d: a.d, label: "Ilmoitus otettu talteen" }];
   const rows: TimelineRow[] = [{ key: "sent", d: a.d, label: "Hakemus lähetetty" }];
   a.events.forEach((e) => rows.push({ key: e.status, d: e.d, label: STATUS[e.status].label }));
+  if (a.asked) {
+    // the inquiry goes before the first stage dated after it (undated stages are older data, so they come first)
+    const at = rows.findIndex((r, i) => i > 0 && !!r.d && r.d > a.asked!);
+    rows.splice(at < 0 ? rows.length : at, 0, { key: "asked", d: a.asked, label: "Kysyin tilannetta" });
+  }
   if (a.status === "wait" && a.events.length) rows.push({ key: "wait", d: "", label: "Nyt: odottaa vastausta" });
   return rows;
 }
