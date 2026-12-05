@@ -335,6 +335,7 @@ export default function App() {
                       return saved;
                     });
                   }}
+                  onAsk={(a) => patch(a, { asked: today, snoozeUntil: addDays(today, SNOOZE_DAYS) }, "Kysely kirjattu")}
                   onEdit={(a) => setEdit({ app: a })}
                 />
               </div>

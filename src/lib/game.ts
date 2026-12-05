@@ -13,6 +13,7 @@ export const XP_RULES = {
   tailoredCv: 5,
   coverLetter: 3,
   rejectionHandled: 3,
+  inquiry: 2,
   interview: 50,
   offer: 200,
   fullWeek: 20,
@@ -106,6 +107,8 @@ export interface GameState {
   /** Monday of the latest such week, "" with no applications. */
   lastWeek: string;
   letters: number;
+  /** Applications where the applicant asked how the search is going ("Kysyin tilannetta"). */
+  asked: number;
   no: number;
   interviews: number;
   offers: number;
@@ -306,6 +309,7 @@ export function gameState(apps: Application[], goal: number, today: string): Gam
     total: apps.length,
     tailored: apps.filter((a) => a.cv.trim()).length,
     letters: apps.filter((a) => /saatekirje/i.test(a.att)).length,
+    asked: apps.filter((a) => a.asked).length,
     no: apps.filter(hadRejection).length,
     interviews: apps.filter(hadInterview).length,
     offers: apps.filter(hadOffer).length,
@@ -321,6 +325,7 @@ export function gameState(apps: Application[], goal: number, today: string): Gam
     base.total * r.application +
     base.tailored * r.tailoredCv +
     base.letters * r.coverLetter +
+    base.asked * r.inquiry +
     base.no * r.rejectionHandled +
     base.interviews * r.interview +
     base.offers * r.offer +
@@ -339,13 +344,14 @@ export interface XpPart {
   xp: number;
 }
 /** What one application is worth on its own (weekly bonuses come on top). Matches the sums in gameState(). */
-type XpInput = Pick<Application, "cv" | "att" | "status"> & { events?: StageEvent[] };
+type XpInput = Pick<Application, "cv" | "att" | "status"> & { events?: StageEvent[]; asked?: string };
 export function xpParts(a: XpInput): XpPart[] {
   const r = XP_RULES;
   if (a.status === "todo") return [];
   const parts: XpPart[] = [{ label: "Hakemus", xp: r.application }];
   if (a.cv.trim()) parts.push({ label: "Räätälöity CV", xp: r.tailoredCv });
   if (/saatekirje/i.test(a.att)) parts.push({ label: "Saatekirje", xp: r.coverLetter });
+  if (a.asked) parts.push({ label: "Kysyin tilannetta", xp: r.inquiry });
   if (hadRejection(a)) parts.push({ label: "Ei-valinta käsitelty", xp: r.rejectionHandled });
   if (hadInterview(a)) parts.push({ label: "Haastattelu", xp: r.interview });
   if (hadOffer(a)) parts.push({ label: "Tarjous", xp: r.offer });

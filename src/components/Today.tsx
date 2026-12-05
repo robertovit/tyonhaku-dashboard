@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
-import { avatarItem, statusGain, type GameState } from "../lib/game";
-import { deadlineBadge, LONG_WAIT_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
+import { avatarItem, statusGain, XP_RULES, type GameState } from "../lib/game";
+import { deadlineBadge, inquiryMessage, LONG_WAIT_DAYS, QUIET_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
 import { interviewLabel, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
 import type { PostItem } from "../lib/post";
@@ -306,9 +306,10 @@ function useRefocus(ids: string[], onMoved?: () => void) {
 
 /**
  * Follow-ups: applications with no answer for three weeks, the longest wait first, three at a time. A row is the day
- * box (days waited, filled from six weeks), employer and role, and on a wide screen where the wait counts from; it
- * opens its details and actions right under it, like Tallennetut paikat. The main action is a reminder in two weeks;
- * "Kirjaa hylkäys" opens the short status dialog with the rejection chosen, so the day it came can be set.
+ * box (days waited, filled from six weeks, grey from three months), employer and role, and on a wide screen where the
+ * wait counts from; it opens its details and actions right under it, like Tallennetut paikat. The main action is
+ * "Kysyin tilannetta" (records the day, returns the row in two weeks, with a message to copy); from three months it is
+ * "Kirjaa hylkäys", which opens the short status dialog with the rejection chosen, so the day it came can be set.
  */
 export function QuestPanel({
   due,
@@ -316,6 +317,7 @@ export function QuestPanel({
   canWrite,
   onReject,
   onSnooze,
+  onAsk,
   onEdit,
 }: {
   due: Followup[];
@@ -324,9 +326,11 @@ export function QuestPanel({
   /** Resolve to whether something was saved. */
   onReject: (a: Application) => Promise<boolean>;
   onSnooze: (a: Application) => Promise<boolean>;
+  onAsk: (a: Application) => Promise<boolean>;
   onEdit: (a: Application) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tplId, setTplId] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const ids = due.map((f) => f.app.id);
   const closeRow = useCallback(() => setOpenId(null), []);
@@ -354,6 +358,12 @@ export function QuestPanel({
           {shown.map((f) => {
             const open = f.app.id === openId;
             const panel = `q-${f.app.id}`;
+            const quiet = f.days >= QUIET_DAYS;
+            const box = quiet ? " quiet" : f.days >= LONG_WAIT_DAYS ? " long" : "";
+            const notes = [
+              quiet && "ei vastausta yli 3 kuukauteen",
+              f.app.asked && `kysyit tilannetta ${fmtDate(f.app.asked)}`,
+            ].filter((x): x is string => !!x);
             return (
               <li key={f.app.id} className={open ? "open" : undefined}>
                 <button
@@ -362,9 +372,12 @@ export function QuestPanel({
                   data-row={f.app.id}
                   aria-expanded={open}
                   aria-controls={panel}
-                  onClick={() => setOpenId(open ? null : f.app.id)}
+                  onClick={() => {
+                    setOpenId(open ? null : f.app.id);
+                    setTplId(null);
+                  }}
                 >
-                  <span className={`day-box wait${f.days >= LONG_WAIT_DAYS ? " long" : ""}`} aria-hidden="true">
+                  <span className={`day-box wait${box}`} aria-hidden="true">
                     <b className="pix">{f.days}</b>
                     <small>pv</small>
                   </span>
@@ -379,7 +392,11 @@ export function QuestPanel({
                   </span>
                   <span className="box-when none">
                     {when(f)}
-                    <span className="vh"> · {waitLabel(f.days).toLowerCase()}</span>
+                    <span className="vh">
+                      {" · "}
+                      {waitLabel(f.days).toLowerCase()}
+                      {quiet && " · ei vastausta yli 3 kuukauteen"}
+                    </span>
                   </span>
                   <PixelIcon name={open ? "down" : "right"} />
                 </button>
@@ -388,8 +405,15 @@ export function QuestPanel({
                     <span className="sub">
                       <span className="box-date" aria-hidden="true">
                         {waitLabel(f.days)} · {when(f).toLowerCase()}
-                        {f.app.url && " · "}
+                        {(notes.length > 0 || f.app.url) && " · "}
                       </span>
+                      {notes.map((n, i) => (
+                        <span key={n}>
+                          {i > 0 && " · "}
+                          {n}
+                        </span>
+                      ))}
+                      {notes.length > 0 && f.app.url && " · "}
                       {f.app.url && (
                         <a href={f.app.url} target="_blank" rel="noopener">
                           ilmoitus ↗
@@ -400,7 +424,15 @@ export function QuestPanel({
                       <div className="q-actions">
                         <button
                           type="button"
-                          className="btn sel"
+                          className={quiet ? "btn" : "btn sel"}
+                          disabled={busy}
+                          onClick={() => void run(f.app.id, () => onAsk(f.app))}
+                        >
+                          Kysyin tilannetta {!f.app.asked && <span className="xp">+{XP_RULES.inquiry} XP</span>}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
                           disabled={busy}
                           onClick={() => void run(f.app.id, () => onSnooze(f.app))}
                         >
@@ -408,7 +440,7 @@ export function QuestPanel({
                         </button>
                         <button
                           type="button"
-                          className="btn"
+                          className={quiet ? "btn sel" : "btn"}
                           disabled={busy}
                           onClick={() => void run(f.app.id, () => onReject(f.app))}
                         >
@@ -421,6 +453,11 @@ export function QuestPanel({
                     ) : (
                       <span className="sub">Vain luku</span>
                     )}
+                    <InquiryTemplate
+                      app={f.app}
+                      open={tplId === f.app.id}
+                      onToggle={() => setTplId(tplId === f.app.id ? null : f.app.id)}
+                    />
                   </div>
                 )}
               </li>
@@ -447,6 +484,47 @@ export function QuestPanel({
         </p>
       )}
     </section>
+  );
+}
+
+/** "Viestipohja kyselyyn": a message to copy for asking how the search is going. */
+function InquiryTemplate({ app, open, onToggle }: { app: Application; open: boolean; onToggle: () => void }) {
+  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
+  const id = useId();
+  const text = inquiryMessage(app);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(""), 2500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <div className="inquiry">
+      <button type="button" className="linkbtn" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        {open ? "▲ Piilota viestipohja" : "▼ Viestipohja kyselyyn"}
+      </button>
+      {open && (
+        <div className="inquiry-box" id={id}>
+          <p>{text}</p>
+          <div className="inquiry-copy">
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() =>
+                navigator.clipboard?.writeText(text).then(
+                  () => setCopied("ok"),
+                  () => setCopied("fail"),
+                ) ?? setCopied("fail")
+              }
+            >
+              Kopioi viesti
+            </button>
+            <span role="status" className="sub">
+              {copied === "ok" ? "Kopioitu" : copied === "fail" ? "Kopiointi ei onnistunut. Valitse teksti itse." : ""}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

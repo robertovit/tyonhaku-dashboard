@@ -2509,6 +2509,37 @@ td .when-chip {
   background: var(--warm);
   color: var(--on-accent);
 }
+/* three months without an answer: faded, a search to close */
+.day-box.wait.quiet {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.inquiry {
+  flex-basis: 100%;
+}
+.inquiry .linkbtn {
+  padding: 0;
+}
+.inquiry-box {
+  display: grid;
+  gap: 8px;
+  max-width: 60ch;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.inquiry-box p {
+  margin: 0;
+  white-space: pre-line;
+  user-select: text;
+}
+.inquiry-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
 .box-when {
   font-size: 14px;
   white-space: nowrap;

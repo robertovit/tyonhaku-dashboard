@@ -219,3 +219,24 @@ describe("backup and storage", () => {
     expect(xpForApp(again)).toBe(63);
   });
 });
+
+describe("asking how the search is going", () => {
+  const asked = reload(normalize(sent.id, { ...toDoc(sent), asked: "2026-11-20" }, today));
+  it("is stored with the application and kept as a day only", () => {
+    expect(asked.asked).toBe("2026-11-20");
+    expect(normalize("x", { ...toDoc(sent), asked: "eilen" }, today).asked).toBe("");
+    expect(normalize("x", { ...toDoc(sent), status: "todo", asked: "2026-11-20" }, today).asked).toBe("");
+  });
+  it("gives +2 XP once, counted from its own day", () => {
+    expect(xpForApp(asked) - xpForApp(sent)).toBe(2);
+    expect(g([asked]).xp - g([sent]).xp).toBe(2);
+    expect(xpForApp(asOf(asked, "2026-11-19"))).toBe(xpForApp(sent));
+  });
+  it("shows in the timeline before the stages that came after it", () => {
+    expect(timeline(asked).map((r) => r.key)).toEqual(["sent", "asked"]);
+    const rejected = setStatus(asked, "no", "2026-11-25");
+    expect(timeline(rejected).map((r) => r.key)).toEqual(["sent", "asked", "no"]);
+    const before = setStatus(sent, "int", "2026-11-10", { asked: "2026-11-20" });
+    expect(timeline(before).map((r) => r.key)).toEqual(["sent", "int", "asked"]);
+  });
+});

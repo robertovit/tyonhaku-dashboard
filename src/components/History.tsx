@@ -3,7 +3,7 @@ import { fmtDate } from "../lib/dates";
 import { recordStatus, timeline, withEarlierInterview, withoutStage, withStageDate } from "../lib/history";
 import { STATUS, type Stage, type StageEvent, type Status } from "../lib/model";
 
-type HistoryOf = { d: string; status: Status; events: StageEvent[] };
+type HistoryOf = { d: string; status: Status; events: StageEvent[]; asked?: string };
 const dateText = (d: string) => (d ? fmtDate(d) : "pvm ?");
 
 /**
@@ -53,7 +53,7 @@ export function HistoryBox({
   onFix,
 }: {
   draft: HistoryOf & { eventDate: string };
-  onFix: (fix: { status?: Status; events: StageEvent[] }) => void;
+  onFix: (fix: { status?: Status; events?: StageEvent[]; asked?: string }) => void;
 }) {
   const [fixing, setFixing] = useState(false);
   const pending = recordStatus(draft.events, draft.status, draft.eventDate);
@@ -100,6 +100,26 @@ export function HistoryBox({
                 </button>
               </li>
             ))}
+            {draft.asked && (
+              <li>
+                <span>Kysyin tilannetta</span>
+                <input
+                  type="date"
+                  aria-label="Kysyin tilannetta: päivä"
+                  value={draft.asked}
+                  required
+                  onChange={(ev) => ev.target.value && onFix({ asked: ev.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn sm danger"
+                  aria-label="Poista historiasta: Kysyin tilannetta"
+                  onClick={() => onFix({ asked: "" })}
+                >
+                  Poista
+                </button>
+              </li>
+            )}
           </ol>
           {canAddInterview && (
             <button

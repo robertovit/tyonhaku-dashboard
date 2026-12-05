@@ -54,6 +54,9 @@ export function deadlineBadge(
 /** Waits this long get a filled day box in Seurattavat haut. */
 export const LONG_WAIT_DAYS = 42;
 
+/** Waits this long get a grey day box: an answer is unlikely, so the search can be closed (one at a time). */
+export const QUIET_DAYS = 90;
+
 /** "Odottanut 47 pv" */
 export const waitLabel = (days: number) => `Odottanut ${days} pv`;
 
@@ -82,3 +85,15 @@ export const deletedLabel = (status: Status) => (status === "todo" ? "Paikka poi
 export const appsText = (n: number) => `${n} ${n === 1 ? "hakemus" : "hakemusta"}`;
 /** "1 tallennettu paikka" / "3 tallennettua paikkaa" */
 export const savedText = (n: number) => `${n} ${n === 1 ? "tallennettu paikka" : "tallennettua paikkaa"}`;
+
+/** A short message for asking how a search is going ("Kysyin tilannetta" in Seurattavat haut). */
+export function inquiryMessage(a: { role: string; d: string }): string {
+  const what = a.role.trim() ? `hakemuksen tehtävään ${a.role.trim()}` : "hakemuksen teille";
+  return [
+    "Hei,",
+    "",
+    `Lähetin ${fmtDate(a.d)} ${what}. Onko haku jo edennyt, ja milloin päätöksiä on odotettavissa? Olen edelleen kiinnostunut tehtävästä.`,
+    "",
+    "Ystävällisin terveisin",
+  ].join("\n");
+}
