@@ -2447,21 +2447,29 @@ td .when-chip {
   font-size: 14px;
 }
 
-/* ---------- Tänään: saved places (day box, three first) ---------- */
-.todo-item {
+/* ---------- Tänään: saved places and follow-ups (day box, three first) ---------- */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.box-row {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) auto 12px;
   gap: 4px 14px;
   min-height: 58px;
   padding: 6px 14px;
 }
-.todo-item .what {
+.box-row .what {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.todo-item .role {
+.box-row .role {
   color: var(--muted);
 }
 .day-box {
@@ -2493,63 +2501,72 @@ td .when-chip {
 .day-box.past {
   color: var(--muted);
 }
-.todo-when {
+.day-box.wait {
+  border-color: var(--warm);
+  color: var(--warm-ink);
+}
+.day-box.wait.long {
+  background: var(--warm);
+  color: var(--on-accent);
+}
+.box-when {
   font-size: 14px;
   white-space: nowrap;
 }
-.todo-when.urgent {
+.box-when.urgent {
   color: var(--accent-ink);
   font-weight: 700;
 }
-.todo-when.none,
-.todo-when.past {
+.box-when.none,
+.box-when.past {
   color: var(--muted);
 }
-.todo-detail {
+.box-detail {
   padding-left: 80px;
 }
-.todo-date {
+.box-date {
   display: none;
 }
 @media (min-width: 721px) {
-  .todo-detail {
+  .box-detail {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
   }
-  .todo-detail .q-actions {
+  .box-detail .q-actions {
     margin-left: auto;
   }
 }
 @media (max-width: 720px) {
-  .todo-item {
+  .box-row {
     grid-template-columns: 52px minmax(0, 1fr) 12px;
     gap: 4px 12px;
     padding: 6px 8px;
   }
-  .todo-item .what > * {
+  .box-row .what > * {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .todo-item .role {
+  .box-row .role {
     font-size: 14px;
   }
-  .todo-item .sep {
+  .box-row .sep {
     display: none;
   }
-  /* the deadline stays in the button's name; its visible copy is in the opened row */
-  .todo-when {
+  /* the row's own text stays in the button's name; its visible copy is in the opened row */
+  .box-when {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .todo-date {
+  .box-date {
     display: inline;
   }
-  .todo-detail {
+  .box-detail {
     padding: 0 8px 12px;
   }
 }

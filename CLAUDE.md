@@ -92,7 +92,8 @@ the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once 
 first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
 `deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
 `URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links,
-"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (three first; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
+"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
+filled from `LONG_WAIT_DAYS` (42), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens "Muistuta 2 viikon päästä", "Kirjaa hylkäys",
 "Muokkaa"). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked

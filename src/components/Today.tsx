@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, type GameState } from "../lib/game";
-import { deadlineBadge, URGENT_DAYS, waitLabel } from "../lib/labels";
+import { deadlineBadge, LONG_WAIT_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
 import { interviewLabel, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
 import type { PostItem } from "../lib/post";
@@ -305,8 +305,9 @@ function useRefocus(ids: string[], onMoved?: () => void) {
 }
 
 /**
- * Follow-ups: applications with no answer for three weeks, the longest wait first. A short list; a row opens its
- * details and actions right under it, the same on every screen size. The main action is a reminder in two weeks;
+ * Follow-ups: applications with no answer for three weeks, the longest wait first, three at a time. A row is the day
+ * box (days waited, filled from six weeks), employer and role, and on a wide screen where the wait counts from; it
+ * opens its details and actions right under it, like Tallennetut paikat. The main action is a reminder in two weeks;
  * "Kirjaa hylkäys" opens the short status dialog with the rejection chosen, so the day it came can be set.
  */
 export function QuestPanel({
@@ -345,7 +346,6 @@ export function QuestPanel({
             {due.length}
           </span>
         )}
-        <span className="sub">Ei vastausta yli 3 viikkoon · avoimet hakemukset eivät ole mukana</span>
       </div>
       {due.length === 0 ? (
         <p className="sub">Ei seurattavia. Kaikki odottavat haut on käyty läpi.</p>
@@ -358,33 +358,42 @@ export function QuestPanel({
               <li key={f.app.id} className={open ? "open" : undefined}>
                 <button
                   type="button"
-                  className="q-item"
+                  className="q-item box-row"
                   data-row={f.app.id}
                   aria-expanded={open}
                   aria-controls={panel}
                   onClick={() => setOpenId(open ? null : f.app.id)}
                 >
-                  <PixelIcon name={open ? "down" : "right"} />
+                  <span className={`day-box wait${f.days >= LONG_WAIT_DAYS ? " long" : ""}`} aria-hidden="true">
+                    <b className="pix">{f.days}</b>
+                    <small>pv</small>
+                  </span>
                   <span className="what">
                     <b>{f.app.org}</b>
-                    {f.app.role && ` · ${f.app.role}`}
+                    {f.app.role && (
+                      <span className="role">
+                        <span className="sep"> · </span>
+                        {f.app.role}
+                      </span>
+                    )}
                   </span>
-                  <span className="when-chip wait">
-                    <PixelIcon name="clock" />
-                    {waitLabel(f.days)}
+                  <span className="box-when none">
+                    {when(f)}
+                    <span className="vh"> · {waitLabel(f.days).toLowerCase()}</span>
                   </span>
+                  <PixelIcon name={open ? "down" : "right"} />
                 </button>
                 {open && (
-                  <div className="q-detail" id={panel} role="group" aria-label={`Toiminnot: ${f.app.org}`}>
+                  <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${f.app.org}`}>
                     <span className="sub">
-                      {when(f)}
+                      <span className="box-date" aria-hidden="true">
+                        {waitLabel(f.days)} · {when(f).toLowerCase()}
+                        {f.app.url && " · "}
+                      </span>
                       {f.app.url && (
-                        <>
-                          {" · "}
-                          <a href={f.app.url} target="_blank" rel="noopener">
-                            ilmoitus ↗
-                          </a>
-                        </>
+                        <a href={f.app.url} target="_blank" rel="noopener">
+                          ilmoitus ↗
+                        </a>
                       )}
                     </span>
                     {canWrite ? (
@@ -596,7 +605,7 @@ export function TodoPanel({
             <li key={app.id} className={open ? "open" : undefined}>
               <button
                 type="button"
-                className="q-item todo-item"
+                className="q-item box-row"
                 data-row={app.id}
                 aria-expanded={open}
                 aria-controls={panel}
@@ -615,13 +624,13 @@ export function TodoPanel({
                     </span>
                   )}
                 </span>
-                <span className={`todo-when ${badge.tone}`}>{badge.when}</span>
+                <span className={`box-when ${badge.tone}`}>{badge.when}</span>
                 <PixelIcon name={open ? "down" : "right"} />
               </button>
               {open && (
-                <div className="q-detail todo-detail" id={panel} role="group" aria-label={`Toiminnot: ${app.org}`}>
+                <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${app.org}`}>
                   <span className="sub">
-                    <span className="todo-date" aria-hidden="true">
+                    <span className="box-date" aria-hidden="true">
                       {badge.when}
                       {(app.url || app.links.length > 0) && " · "}
                     </span>

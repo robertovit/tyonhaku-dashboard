@@ -51,6 +51,9 @@ export function deadlineBadge(
   return { big: String(daysLeft), unit: "pv", tone, when: `Haku päättyy ${shortDate(deadline)}` };
 }
 
+/** Waits this long get a filled day box in Seurattavat haut. */
+export const LONG_WAIT_DAYS = 42;
+
 /** "Odottanut 47 pv" */
 export const waitLabel = (days: number) => `Odottanut ${days} pv`;
 
