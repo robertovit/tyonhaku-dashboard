@@ -2345,46 +2345,6 @@ td .hist .timeline {
   }
 }
 
-/* ---------- Haettavat (saved ads) ---------- */
-.todos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.todo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line-2);
-}
-.todo:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.todo .what {
-  flex: 1 1 300px;
-  min-width: 0;
-}
-.todo .when {
-  display: block;
-  font-size: 14px;
-}
-.todo.past .what {
-  opacity: 0.7;
-}
-.todo-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.todo-actions .xp {
-  font-family: var(--font-pix);
-  color: var(--accent-ink);
-}
 footer .linkbtn {
   min-height: 32px;
   font-size: 14px;
@@ -2540,6 +2500,31 @@ td .when-chip {
   align-items: center;
   gap: 8px 12px;
 }
+/* Tulevat haastattelut: a calendar leaf, the weekday over the day */
+.interviews .box-row {
+  grid-template-columns: 56px minmax(0, 1fr) auto 12px;
+}
+.day-box.leaf {
+  gap: 3px;
+}
+.day-box.leaf small {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+.day-box.leaf b {
+  font-size: 15px;
+}
+.day-box.leaf.past {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+.int-narrow,
+.int-narrow-name {
+  display: none;
+}
+.interviews .box-detail {
+  padding-left: 84px;
+}
 .box-when {
   font-size: 14px;
   white-space: nowrap;
@@ -2584,6 +2569,20 @@ td .when-chip {
   }
   .box-row .sep {
     display: none;
+  }
+  .interviews .box-row {
+    grid-template-columns: 56px minmax(0, 1fr) 12px;
+  }
+  .interviews .box-detail {
+    padding-left: 8px;
+  }
+  /* the time moves under the employer, the role after it */
+  .box-row .what > .int-wide {
+    display: none;
+  }
+  .box-row .what > .int-narrow.urgent {
+    color: var(--accent-ink);
+    font-weight: 700;
   }
   /* the row's own text stays in the button's name; its visible copy is in the opened row */
   .box-when {
@@ -2825,6 +2824,53 @@ td .when-chip {
   font-size: 14px;
   color: var(--muted);
 }
+/* "Merkitse haetuksi": the two details that earn XP */
+.ticks {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ticks legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.tick {
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.tick:has(input:checked) {
+  background: var(--sel);
+  border-color: var(--accent-ink);
+}
+.tick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tick-what {
+  display: flex;
+  flex-direction: column;
+}
+.tick-what small {
+  font-size: 14px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .quick-more {
   align-self: flex-start;
   min-height: 40px;
@@ -2868,6 +2914,36 @@ td .when-chip {
 }
 .more-fields > .group-h:first-of-type {
   margin-top: 4px;
+}
+/* ready-made choices: CV-versio, Liitteet, Hakutapa */
+.choice-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn.chip {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.choice > .hint {
+  font-size: 14px;
+  color: var(--muted);
+}
+.xp-tag {
+  font-family: var(--font-pix);
+  font-size: 14px;
+  color: var(--muted);
+}
+.xp-tag.on {
+  color: var(--accent-ink);
 }
 .quick .applicants > .fgrid {
   margin-top: 10px;

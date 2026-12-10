@@ -321,6 +321,7 @@ export default function App() {
                     )
                   }
                   onStatus={(a) => openStatus(a).then((s) => s != null)}
+                  onEdit={(a) => setEdit({ app: a })}
                 />
                 <TodoPanel items={todos} canWrite={canWrite} onApply={openApply} onEdit={(a) => setEdit({ app: a })} />
                 <QuestPanel
@@ -459,13 +460,15 @@ export default function App() {
       />
       <ApplyDialog
         app={applyFor?.app ?? null}
+        sent={list}
+        goal={goal}
         today={today}
         onSave={saveApp}
         onDone={(saved) => {
           applyFor?.done(saved);
           setApplyFor(null);
         }}
-        onMore={(app, d) => setEdit({ app, prefill: { status: "wait", d } })}
+        onMore={(app, d, details) => setEdit({ app, prefill: { status: "wait", d, ...details } })}
       />
       <Toast
         toast={toast}

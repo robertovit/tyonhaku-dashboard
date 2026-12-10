@@ -20,6 +20,15 @@ export function interviewLabel(at: string, today: string): string {
     date === today ? "tänään" : date === addDays(today, 1) ? "huomenna" : `${WEEKDAYS[weekday(date)]} ${fmtDate(date)}`;
   return `${day}${clock(time)}`;
 }
+/**
+ * The calendar leaf of a Today row: the weekday on top ("MA", "TÄNÄÄN", or "OLI" once passed), the day ("7.12.")
+ * and the time beside it ("klo 10.00", "" when only the day is known).
+ */
+export function interviewLeaf(at: string, today: string): { top: string; day: string; time: string } {
+  const { date, time } = splitAt(at);
+  const top = date < today ? "OLI" : date === today ? "TÄNÄÄN" : WEEKDAYS[weekday(date)].toUpperCase();
+  return { top, day: fmtDate(date), time: clock(time).trim() };
+}
 /** For the CSV: "3.12.2026 klo 10.00". */
 export function interviewText(at: string): string {
   if (!at) return "";

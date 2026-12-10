@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, XP_RULES, type GameState } from "../lib/game";
 import { deadlineBadge, inquiryMessage, LONG_WAIT_DAYS, QUIET_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
-import { interviewLabel, type UpcomingInterview } from "../lib/interviews";
+import { interviewLabel, interviewLeaf, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
 import type { PostItem } from "../lib/post";
 import type { Shield } from "../lib/shields";
@@ -536,10 +536,15 @@ export interface TodoItem {
   deadline: string | null;
   daysLeft: number | null;
 }
+/** How many interviews Tulevat haastattelut shows before "Näytä kaikki". */
+export const INTERVIEWS_SHOWN = 3;
+
 /**
- * Tulevat haastattelut: applications at the interview stage with a time, soonest first. "Siirrä" opens the time in the
- * short status dialog; "Peru" (confirmed) clears the time and keeps the status and history, since the invitation
- * came. A passed interview stays until its day ends, then asks how it went ("Päivitä tila").
+ * Tulevat haastattelut: applications at the interview stage with a time, soonest first, three at a time. A row is a
+ * calendar leaf (weekday and day, lime today), employer, and the time with the role (on a wide screen the role beside
+ * the employer and the time on the right); it opens like the other Today lists. "Siirrä" opens the time in the short
+ * status dialog; "Peru" (confirmed) clears the time and keeps the status and history, since the invitation came. A
+ * passed interview stays at the top with a dashed "OLI" leaf and asks how it went ("Päivitä tila").
  */
 export function InterviewPanel({
   items,
@@ -548,6 +553,7 @@ export function InterviewPanel({
   onMove,
   onCancel,
   onStatus,
+  onEdit,
 }: {
   items: UpcomingInterview[];
   today: string;
@@ -556,77 +562,154 @@ export function InterviewPanel({
   onMove: (a: Application) => Promise<boolean>;
   onCancel: (a: Application) => Promise<boolean>;
   onStatus: (a: Application) => Promise<boolean>;
+  onEdit: (a: Application) => void;
 }) {
-  const { listRef, headRef, run, busy } = useRefocus(items.map((x) => x.app.id));
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const closeRow = useCallback(() => setOpenId(null), []);
+  const { listRef, headRef, run, busy } = useRefocus(
+    items.map((x) => x.app.id),
+    closeRow,
+  );
   const [confirm, setConfirm] = useState<string | null>(null);
   const [seen, setSeen] = useState(items.length > 0);
   if (items.length && !seen) setSeen(true);
   if (!seen) return null;
+  const shown = all ? items : items.slice(0, INTERVIEWS_SHOWN);
   return (
     <section className="frame" aria-labelledby="intH">
       <div className="ph">
         <h2 id="intH" ref={headRef} tabIndex={-1}>
           Tulevat haastattelut
         </h2>
-        <span className="sub">Lähin ensin</span>
+        {items.length > 0 && (
+          <span className="count" aria-label={`${items.length} ${items.length === 1 ? "haastattelu" : "haastattelua"}`}>
+            {items.length}
+          </span>
+        )}
       </div>
       {!items.length && <p className="sub">Ei tulevia haastatteluja.</p>}
-      <ul className="todos interviews" ref={listRef}>
-        {items.map(({ app: a, at, past }) => (
-          <li key={a.id} className={`todo${past ? " past" : ""}`}>
-            <span className="what">
-              <b>{a.org}</b>
-              {a.role && ` · ${a.role}`}
-            </span>
-            <span className={`when-chip deadline ${past ? "none" : at.slice(0, 10) === today ? "urgent" : "soon"}`}>
-              <PixelIcon name={past ? "clock" : "calendar"} />
-              <span>
-                {past
-                  ? `Haastattelu ${interviewLabel(at, today)} · miten meni?`
-                  : `Haastattelu ${interviewLabel(at, today)}`}
-              </span>
-            </span>
-            {canWrite && (
-              <span className="todo-actions">
-                {past ? (
-                  <button
-                    type="button"
-                    className="btn sel"
-                    data-row={a.id}
-                    disabled={busy}
-                    onClick={() => void run(a.id, () => onStatus(a))}
-                  >
-                    Päivitä tila
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn sel"
-                    data-row={a.id}
-                    disabled={busy}
-                    onClick={() => void run(a.id, () => onMove(a))}
-                  >
-                    Siirrä
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`btn${confirm === a.id ? " danger confirm" : ""}`}
-                  disabled={busy}
-                  onClick={() => {
-                    if (confirm !== a.id) return setConfirm(a.id);
-                    setConfirm(null);
-                    void run(a.id, () => onCancel(a));
-                  }}
-                  onBlur={() => setConfirm((c) => (c === a.id ? null : c))}
-                >
-                  {confirm === a.id ? "Vahvista peruutus" : past ? "Poista listalta" : "Peru"}
-                </button>
-              </span>
-            )}
-          </li>
-        ))}
+      <ul className="q-list interviews" ref={listRef}>
+        {shown.map(({ app: a, at, past }) => {
+          const open = a.id === openId;
+          const panel = `i-${a.id}`;
+          const leaf = interviewLeaf(at, today);
+          const isToday = !past && at.slice(0, 10) === today;
+          const tone = past ? " past" : isToday ? " urgent" : "";
+          // visible on a wide screen; the phone shows the time on the second line instead
+          const when = past ? `Oli ${interviewLabel(at, today).slice(4)} · miten meni?` : leaf.time;
+          const second = past ? "Miten meni?" : [leaf.time, a.role].filter(Boolean).join(" · ");
+          return (
+            <li key={a.id} className={open ? "open" : undefined}>
+              <button
+                type="button"
+                className="q-item box-row"
+                data-row={a.id}
+                aria-expanded={open}
+                aria-controls={panel}
+                onClick={() => {
+                  setOpenId(open ? null : a.id);
+                  setConfirm(null);
+                }}
+              >
+                <span className={`day-box leaf${tone}`} aria-hidden="true">
+                  <small>{leaf.top}</small>
+                  <b className="pix">{leaf.day}</b>
+                </span>
+                <span className="what">
+                  <b>{a.org}</b>
+                  {a.role && (
+                    <span className="role int-wide">
+                      <span className="sep"> · </span>
+                      {a.role}
+                    </span>
+                  )}
+                  {second && (
+                    <span className={`role int-narrow${tone}`} aria-hidden="true">
+                      {second}
+                    </span>
+                  )}
+                  {a.role && <span className="vh int-narrow-name">, {a.role}</span>}
+                </span>
+                <span className={`box-when${tone}`}>
+                  <span aria-hidden="true">{when}</span>
+                  <span className="vh">
+                    {" "}
+                    · haastattelu {interviewLabel(at, today)}
+                    {past && ", miten meni?"}
+                  </span>
+                </span>
+                <PixelIcon name={open ? "down" : "right"} />
+              </button>
+              {open && (
+                <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${a.org}`}>
+                  {a.url && (
+                    <span className="sub">
+                      <a href={a.url} target="_blank" rel="noopener">
+                        ilmoitus ↗
+                      </a>
+                    </span>
+                  )}
+                  {canWrite ? (
+                    <div className="q-actions">
+                      {past ? (
+                        <button
+                          type="button"
+                          className="btn sel"
+                          disabled={busy}
+                          onClick={() => void run(a.id, () => onStatus(a))}
+                        >
+                          Päivitä tila
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn sel"
+                          disabled={busy}
+                          onClick={() => void run(a.id, () => onMove(a))}
+                        >
+                          Siirrä
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={`btn${confirm === a.id ? " danger confirm" : ""}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm !== a.id) return setConfirm(a.id);
+                          setConfirm(null);
+                          void run(a.id, () => onCancel(a));
+                        }}
+                        onBlur={() => setConfirm((c) => (c === a.id ? null : c))}
+                      >
+                        {confirm === a.id ? "Vahvista peruutus" : past ? "Poista listalta" : "Peru"}
+                      </button>
+                      <button type="button" className="btn" onClick={() => onEdit(a)}>
+                        Muokkaa
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="sub">Vain luku</span>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {items.length > INTERVIEWS_SHOWN && (
+        <button
+          type="button"
+          className="btn more"
+          aria-expanded={all}
+          onClick={() => {
+            if (all && !items.slice(0, INTERVIEWS_SHOWN).some((x) => x.app.id === openId)) setOpenId(null);
+            setAll(!all);
+          }}
+        >
+          {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki (${items.length})`}
+        </button>
+      )}
     </section>
   );
 }
