@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { interviewLabel, interviewText, joinAt, splitAt, upcomingInterviews } from "./interviews";
+import { interviewLabel, interviewLeaf, interviewText, joinAt, splitAt, upcomingInterviews } from "./interviews";
 import { normalize, SCHEMA, toDoc } from "./model";
 
 const today = "2026-11-28"; // a Saturday
@@ -21,6 +21,12 @@ describe("interview time", () => {
     expect(interviewLabel("2026-12-03", today)).toBe("to 3.12.");
     expect(interviewLabel("2026-11-26T10:00", today)).toBe("oli to 26.11.");
     expect(interviewText("2026-12-03T10:00")).toBe("3.12.2026 klo 10.00");
+  });
+  it("makes the calendar leaf of a Today row", () => {
+    expect(interviewLeaf("2026-12-03T10:00", today)).toEqual({ top: "TO", day: "3.12.", time: "klo 10.00" });
+    expect(interviewLeaf("2026-11-28T13:00", today)).toEqual({ top: "TÄNÄÄN", day: "28.11.", time: "klo 13.00" });
+    expect(interviewLeaf("2026-11-30", today)).toEqual({ top: "MA", day: "30.11.", time: "" });
+    expect(interviewLeaf("2026-11-26T10:00", today)).toEqual({ top: "OLI", day: "26.11.", time: "klo 10.00" });
   });
   it("lists interviews at the interview stage, the passed ones first (they ask how it went), then the soonest", () => {
     const list = upcomingInterviews(

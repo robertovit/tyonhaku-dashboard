@@ -87,7 +87,10 @@ pixel icons from `Pixels.tsx`, then "+ Lisää hakemus"), which becomes a bottom
 The open view is in the URL hash (`#varusteet`; `useView` pushes history entries and follows back/forward).
 Tänään: a small character card (the avatar is a button to Varusteet, its worn items say the rest; "Hakija LVL 4"; the
 pixel XP bar `XpBar` with "243 XP tasolle 5"; "2 / 3 hakemusta tällä viikolla", whose pencil edits the goal in place;
-the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one),
+the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one; three first, then
+"Näytä kaikki"; a row is a calendar leaf from `interviewLeaf` ("MA" / "TÄNÄÄN" in lime / a dashed "OLI" over "7.12."),
+the employer and, on a phone, "klo 10.00 · role" under it, on a wide screen the time on the right; it opens "Siirrä"
+or "Päivitä tila", "Peru" and "Muokkaa"),
 "Tallennetut paikat" (three
 first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
 `deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
@@ -113,12 +116,20 @@ haetuksi" / "Muokkaa"), on a phone in place of the calendar, and "Takaisin" retu
 with arrows, Home/End and PageUp/PageDown, never past today.
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
 `recordStatus` like the edit dialog, and a closed "Hakijamäärä ja palaute" for `n`/`nPlus`/`note`, which alone also
-saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (send date only). App opens them as promises, so the
+saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (the send date and two ticks, "Saatekirje
++3 XP" and "Räätälöity CV +5 XP", ticked as in the last sent application unless the card has its own (`applyDefaults`,
+`withTicks` in `lib/choices.ts`: the letter goes in beside "CV", the CV version is the employer's name); the button shows
+the XP the save brings, weekly bonus included; "Lisää muut tiedot" carries the ticks into the edit dialog). App opens them as promises, so the
 list that opened one can move focus after a save. Every save goes through `confirmed()` in App: a label to `arm()`
 (`lib/labels.ts`: "Ilmoitus tallennettu", "Hakemus kirjattu", "Muutokset tallennettu", `SAVED_AS` for status
 updates, "Paikka poistettu"), then `done(ok)` when the write settles. The toast reads "Merkitty haetuksi · +33 XP",
 or the label alone when nothing was gained. The edit dialog keeps the extra fields under "Lisätiedot" (opened automatically for a
-stored application, a field with an error or one filled by the assistant). On a phone dialogs are full screen with
+stored application, a field with an error or one filled by the assistant). CV-versio, Liitteet and Hakutapa there are
+ready-made choices (`ChoiceFields.tsx`, `lib/choices.ts`): the CV is the employer's name (it follows a corrected name),
+"Yleis-CV" (empty) or "Muu nimi…"; attachments are toggles (CV, saatekirje, tutkintotodistus, työtodistukset, portfolio)
+plus "Muu…"; the way of applying is one of four or "Muu…". All are still stored as the same text ("CV, saatekirje"),
+so typed older values open under "Muu…". Beside the CV and the attachments an XP tag ("+5 XP", "saatekirje +3 XP")
+turns lime once earned, and the summary counts "XP-kohdat 1 / 2" (not for a saved place). On a phone dialogs are full screen with
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
 (left arm) and carry an earned post item (right hand, `Post.tsx`); the app icons are drawn from it. The level shows
@@ -135,8 +146,8 @@ Second links (schema 3): `links` holds more links to the same ad (the employer's
 Interview time (schema 4): `interviewAt` is the next interview as local wall time "YYYY-MM-DDTHH:MM" (or a day
 alone), one per application; the day the invitation came stays the `int` event. Set in "Päivitä tila" / the edit
 dialog when the status is Haastattelu (`InterviewField`). Today's "Tulevat haastattelut" (`lib/interviews.ts`,
-status `int` with a time, soonest first) has "Siirrä" (the status dialog focused on the time) and "Peru" (confirmed;
-clears the time, keeps status and history). A passed one stays until its day ends, then asks "miten meni?" with
+status `int` with a time, soonest first) has "Siirrä" (the status dialog focused on the time), "Peru" (confirmed;
+clears the time, keeps status and history) and "Muokkaa". A passed one stays until its day ends, then asks "miten meni?" with
 "Päivitä tila". CSV column "Haastattelu".
 Inquiry (schema 5): `asked` is the day the applicant last asked the employer how the search is going ("" = never;
 not kept for `todo`). It shows in the timeline as "Kysyin tilannetta" (before the stages dated after it), is corrected

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTINUOUS, deadlineFromAd, finDate, fmtDate, longDate, readDeadline, weekKey } from "../lib/dates";
-import { gameState, statusGain, xpParts } from "../lib/game";
+import { gameState, statusGain, XP_RULES, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
 import { editSavedLabel, sentLabel } from "../lib/labels";
 import {
@@ -22,6 +22,7 @@ import {
 import { findSameAd, findSimilar, siteOf, type SameAd, type Similar } from "../lib/dupes";
 import { cleanUrl } from "../lib/share";
 import { DuplicateAdError, UserFacingError, type AdFields, type Assistant } from "../lib/store";
+import { AttachmentChoice, CvChoice, HowChoice } from "./ChoiceFields";
 import { HistoryBox } from "./History";
 import { InterviewField } from "./InterviewField";
 import { PixelIcon } from "./Pixels";
@@ -121,7 +122,7 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
 export interface EditTarget {
   app: Application | null; // null = new application
   /** Fields to start from, e.g. a shared ad or "mark as applied" on a saved one. */
-  prefill?: Partial<Pick<Draft, "status" | "d" | "url" | "role" | "org" | "eventDate">>;
+  prefill?: Partial<Pick<Draft, "status" | "d" | "url" | "role" | "org" | "eventDate" | "cv" | "att">>;
   /** A note shown at the top of the dialog, e.g. why a shared ad's details could not be read. */
   notice?: string;
   /** A link to the same ad from another site, offered to be added to this stored card ("Avaa aiempi"). */
@@ -167,6 +168,8 @@ export function EditDialog({
   const [typeTouched, setTypeTouched] = useState(false);
   /** "Lisätiedot" open: always when editing a stored application, for a new one only when needed. */
   const [more, setMore] = useState(false);
+  /** Counts the cards shown, so the choice fields start afresh for each. */
+  const [round, setRound] = useState(0);
   const firstField = useRef<HTMLInputElement>(null);
   const nField = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -188,6 +191,7 @@ export function EditDialog({
       if (!target.app && (target.prefill?.org || target.prefill?.role))
         draft.type = classifyType(draft.org, draft.role);
       setDraft(draft);
+      setRound((r) => r + 1);
       setFilled(new Set());
       setError("");
       setArmedDelete(false);
@@ -235,6 +239,8 @@ export function EditDialog({
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((p) => {
       const next = { ...p, [k]: v };
+      // a CV named after the employer follows a corrected name
+      if (k === "org" && p.cv.trim() && p.cv.trim() === p.org.trim()) next.cv = String(v).trim();
       if (!app && !typeTouched && (k === "org" || k === "role")) next.type = classifyType(next.org, next.role);
       return next;
     });
@@ -357,6 +363,8 @@ export function EditDialog({
   const moreFilled = moreKeys(draft.status).filter(
     (k) => k !== "type" && k !== "d" && String(draft[k as keyof Draft]).trim(),
   ).length;
+  // the two details that earn XP: a tailored CV and a cover letter
+  const xpFields = xpParts(draft).filter((p) => p.label === "Räätälöity CV" || p.label === "Saatekirje").length;
   // The stage this save adds to the history; or a hint when the chosen stage is there already.
   const adds = newStage(draft);
   const already = !adds && isStage(draft.status) && app?.status !== draft.status;
@@ -542,10 +550,32 @@ export function EditDialog({
                   Lisätiedot
                   <span className="sub">
                     {moreFilled ? `${moreFilled} täytetty` : "CV-versio, liitteet, hakutapa, hakijamäärä ja palaute"}
+                    {!todo && ` · XP-kohdat ${xpFields} / 2`}
                   </span>
                 </summary>
                 <h3 className="group-h">Lähetys</h3>
                 <div className="fgrid">
+                  <CvChoice
+                    key={`cv${round}`}
+                    className={f("cv", "full")}
+                    value={draft.cv}
+                    org={draft.org}
+                    xp={todo ? undefined : XP_RULES.tailoredCv}
+                    onChange={(v) => set("cv", v)}
+                  />
+                  <AttachmentChoice
+                    key={`att${round}`}
+                    className={f("att", "full")}
+                    value={draft.att}
+                    xp={todo ? undefined : XP_RULES.coverLetter}
+                    onChange={(v) => set("att", v)}
+                  />
+                  <HowChoice
+                    key={`how${round}`}
+                    className={f("how", "full")}
+                    value={draft.how}
+                    onChange={(v) => set("how", v)}
+                  />
                   {todo ? sentField : endField}
                   <div className={f("type", "m")}>
                     <label htmlFor="f-type">Tehtävätyyppi</label>
@@ -563,37 +593,6 @@ export function EditDialog({
                         </option>
                       ))}
                     </select>
-                  </div>
-                  <div className="field m">
-                    <label htmlFor="f-cv">CV-versio</label>
-                    <input
-                      id="f-cv"
-                      type="text"
-                      placeholder="räätälöidyn CV:n nimi"
-                      value={draft.cv}
-                      onChange={(e) => set("cv", e.target.value)}
-                    />
-                  </div>
-                  <div className={f("att", "m")}>
-                    <label htmlFor="f-att">Liitteet</label>
-                    <input
-                      id="f-att"
-                      type="text"
-                      placeholder="CV, saatekirje"
-                      value={draft.att}
-                      onChange={(e) => set("att", e.target.value)}
-                    />
-                  </div>
-                  <div className={f("how", "m")}>
-                    <label htmlFor="f-how">Hakutapa</label>
-                    <input
-                      id="f-how"
-                      type="text"
-                      list="howList"
-                      placeholder="Nettilomake, sähköposti…"
-                      value={draft.how}
-                      onChange={(e) => set("how", e.target.value)}
-                    />
                   </div>
                 </div>
                 <h3 className="group-h">Hakijamäärä ja palaute</h3>
@@ -633,11 +632,6 @@ export function EditDialog({
             </div>
             <Reward draft={draft} app={app} apps={apps} goal={goal} today={today} />
           </div>
-          <datalist id="howList">
-            {["Nettilomake", "Sähköposti", "Lomake", "Duunitori", "LinkedIn"].map((v) => (
-              <option key={v} value={v} />
-            ))}
-          </datalist>
           {error && (
             <p className="ferr" role="alert">
               {error}

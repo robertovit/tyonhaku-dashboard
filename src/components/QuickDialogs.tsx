@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtDate } from "../lib/dates";
-import { gameState, statusGain } from "../lib/game";
+import { gameState, statusGain, XP_RULES } from "../lib/game";
+import { applyDefaults, withTicks } from "../lib/choices";
 import { recordStatus } from "../lib/history";
 import { SAVED_AS, sentLabel } from "../lib/labels";
 import { isStage, normalize, STATUS, toDoc, type Application, type ApplicationDoc, type Status } from "../lib/model";
@@ -388,22 +389,27 @@ function ApplicantsBox({
 }
 
 /**
- * "Merkitse haetuksi" for a saved ad: the place, the send date (today unless changed) and one button. The rest of
- * the application (CV version, attachments) opens in the full dialog. The XP that came true is shown after the
- * save (the celebration toast), not guessed beforehand.
+ * "Merkitse haetuksi" for a saved ad: the place, the send date (today unless changed), the two details that earn XP
+ * (a cover letter, a tailored CV named after the employer), ticked as in the last sent application, and one button
+ * that shows the XP. The rest of the application (how, other attachments) opens in the full dialog.
  */
 export function ApplyDialog({
   app,
+  sent,
+  goal,
   today,
   onSave,
   onDone,
   onMore,
 }: {
   app: Application | null;
+  /** The sent applications: the ticks follow the last one, and the XP is counted with them. */
+  sent: Application[];
+  goal: number;
   today: string;
   onSave: SaveDoc;
   onDone: (saved: boolean) => void;
-  onMore: (app: Application, d: string) => void;
+  onMore: (app: Application, d: string, details: { cv: string; att: string }) => void;
 }) {
   const { props, close, first } = useQuickDialog(!!app, () => onDone(false));
   const cancel = () => {
@@ -416,6 +422,8 @@ export function ApplyDialog({
         <ApplyForm
           key={app.id}
           app={app}
+          sent={sent}
+          goal={goal}
           today={today}
           first={first}
           onCancel={cancel}
@@ -424,10 +432,10 @@ export function ApplyDialog({
             close();
             onDone(true);
           }}
-          onMore={(d) => {
+          onMore={(d, details) => {
             close();
             onDone(false);
-            onMore(app, d);
+            onMore(app, d, details);
           }}
         />
       )}
@@ -437,6 +445,8 @@ export function ApplyDialog({
 
 function ApplyForm({
   app,
+  sent,
+  goal,
   today,
   first,
   onCancel,
@@ -445,16 +455,26 @@ function ApplyForm({
   onMore,
 }: {
   app: Application;
+  sent: Application[];
+  goal: number;
   today: string;
   first: React.RefObject<HTMLInputElement | null>;
   onCancel: () => void;
   onSave: SaveDoc;
   onSaved: () => void;
-  onMore: (d: string) => void;
+  onMore: (d: string, details: { cv: string; att: string }) => void;
 }) {
   const [d, setD] = useState(today);
+  const [start] = useState(() => applyDefaults(app, sent));
+  const [letter, setLetter] = useState(start.letter);
+  const [cv, setCv] = useState(start.cv);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const details = withTicks(app, letter, cv);
+  const own = /saatekirje/i.test(app.att) || !!app.cv.trim();
+  const before = useMemo(() => gameState(sent, goal, today).xp, [sent, goal, today]);
+  const gain =
+    gameState([...sent, { ...app, ...details, status: "wait", d: d || today, events: [] }], goal, today).xp - before;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return setError("Valitse lähetyspäivä.");
@@ -462,7 +482,7 @@ function ApplyForm({
     setSaving(true);
     setError("");
     try {
-      const doc = toDoc({ ...app, status: "wait", d, events: [], updatedAt: new Date().toISOString() });
+      const doc = toDoc({ ...app, ...details, status: "wait", d, events: [], updatedAt: new Date().toISOString() });
       await onSave(app.id, doc, "Merkitty haetuksi");
       onSaved();
     } catch (err) {
@@ -488,9 +508,28 @@ function ApplyForm({
             }}
           />
         </div>
-        <p className="hint">Hakemus siirtyy hakulokiin tilaan Ei vastausta. Pisteet näkyvät tallennuksen jälkeen.</p>
-        <button type="button" className="linkbtn quick-more" onClick={() => onMore(d)}>
-          Lisää muut tiedot (CV-versio, liitteet, hakutapa)
+        <fieldset className="ticks">
+          <legend className="lbl">Hakemukseen kuului</legend>
+          <label className="tick">
+            <input type="checkbox" checked={letter} onChange={(e) => setLetter(e.target.checked)} />
+            <span className="tick-what">Saatekirje</span>
+            <span className={`xp-tag${letter ? " on" : ""}`}>+{XP_RULES.coverLetter} XP</span>
+          </label>
+          <label className="tick">
+            <input type="checkbox" checked={cv} onChange={(e) => setCv(e.target.checked)} />
+            <span className="tick-what">
+              Räätälöity CV
+              <small>{cv ? `CV-versio: ${details.cv}` : "Yleis-CV"}</small>
+            </span>
+            <span className={`xp-tag${cv ? " on" : ""}`}>+{XP_RULES.tailoredCv} XP</span>
+          </label>
+          {!own && (start.letter || start.cv) && (
+            <p className="hint">Valittu kuten edellisessä hakemuksessasi. Poista rasti, jos tällä kertaa oli toisin.</p>
+          )}
+        </fieldset>
+        <p className="hint">Hakemus siirtyy hakulokiin tilaan Ei vastausta.</p>
+        <button type="button" className="linkbtn quick-more" onClick={() => onMore(d, details)}>
+          Lisää muut tiedot (hakutapa, liitteet, hakijamäärä)
         </button>
       </div>
       {error && (
@@ -504,7 +543,7 @@ function ApplyForm({
             Peruuta
           </button>
           <button type="submit" className="btn primary" disabled={saving}>
-            {saving ? "Tallennetaan…" : "Merkitse haetuksi"}
+            {saving ? "Tallennetaan…" : `Merkitse haetuksi · +${gain} XP`}
           </button>
         </div>
       </div>
