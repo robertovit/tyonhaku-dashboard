@@ -27,12 +27,28 @@ export function parseShare(search: string): SharedAd | null {
   const rawUrl = (p.get("url") ?? "").trim();
   const text = (p.get("text") ?? "").trim();
   const found = (URL_RE.test(rawUrl) ? rawUrl.match(URL_RE)![0] : text.match(URL_RE)?.[0]) ?? "";
-  const url = found && cleanUrl(found);
+  const listing = linkedinListing(found);
+  const url = listing || (found && cleanUrl(found));
   const fromText = text.replace(URL_RE, "").replace(/\s+/g, " ").trim();
   let title = (p.get("title") ?? "").trim() || fromText;
-  if (title === url || title === found) title = "";
+  if (title === url || title === found || listing) title = "";
   title = title.replace(/\s+/g, " ").slice(0, 200);
   return url || title ? { url, title } : null;
+}
+
+/** A LinkedIn search or collection page with an ad open beside the list (the bookmarklet on a computer) →
+ *  the ad's own address; "" for any other link. The page's title names the list, not the ad, so the ad's
+ *  details are looked up from its own address instead. */
+function linkedinListing(raw: string): string {
+  try {
+    const u = new URL(raw);
+    const id = u.searchParams.get("currentJobId");
+    if (!/(^|\.)linkedin\.com$/i.test(u.hostname) || !id || !/^\d+$/.test(id) || /\/jobs\/view\//.test(u.pathname))
+      return "";
+    return `https://www.linkedin.com/jobs/view/${id}/`;
+  } catch {
+    return "";
+  }
 }
 
 export const SHARE_KEYS = ["title", "text", "url"];
@@ -115,7 +131,11 @@ export function splitAdTitle(raw: string, url = ""): { role: string; org: string
 }
 
 function splitTitle(raw: string, url: string): { role: string; org: string } {
-  let t = raw.replace(/\s+/g, " ").trim();
+  // "(3) " in front: the count of unread notifications that LinkedIn and others put in the tab title
+  let t = raw
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\(\d+\+?\)\s+/, "");
   const linkedin = LINKEDIN_SUFFIX.test(t);
   t = t.replace(LINKEDIN_SUFFIX, "");
   while (SITE_SUFFIX.test(t)) t = t.replace(SITE_SUFFIX, "");
@@ -127,6 +147,8 @@ function splitTitle(raw: string, url: string): { role: string; org: string } {
     t = t.replace(/\s+—\s+[^—]*$/, ""); // location
     const at = t.match(/^(.+) (?:at|klo) (.+)$/); // the last " at " / " klo ": the role may contain one
     if (at) return done(at[1], at[2]);
+    const pipe = t.split(" | "); // signed in on a computer: "Role | Employer | LinkedIn"
+    if (pipe.length === 2) return done(pipe[0], pipe[1]);
     return done(t, "");
   }
   const application = t.match(/^Job Application for (.+) at (.+)$/i);

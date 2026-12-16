@@ -21,6 +21,15 @@ describe("share target", () => {
           encodeURIComponent("https://ura.esim.fi/p/1?utm_source=linkedin&utm_medium=job_post&id=5&utm_campaign=x"),
       ),
     ).toEqual({ url: "https://ura.esim.fi/p/1?id=5", title: "Rooli" });
+    // the bookmarklet on a LinkedIn search page: the ad's own address, and no title (the page's names the list)
+    expect(
+      parseShare(
+        "?title=" +
+          encodeURIComponent("(3) Työpaikkahaku | LinkedIn") +
+          "&url=" +
+          encodeURIComponent("https://www.linkedin.com/jobs/search/?currentJobId=4012345678&keywords=ux"),
+      ),
+    ).toEqual({ url: "https://www.linkedin.com/jobs/view/4012345678/", title: "" });
     expect(parseShare("")).toBeNull();
     expect(parseShare("?view=loki")).toBeNull();
   });
@@ -32,6 +41,7 @@ describe("share target", () => {
       ["Data Analyst klo Peliyhtiö Oy — Tampere, Pirkanmaa | LinkedIn-Työpaikat", "Data Analyst", "Peliyhtiö Oy"],
       ["Peliyhtiö Oy hiring UX Designer in Tampere, Finland | LinkedIn", "UX Designer", "Peliyhtiö Oy"],
       ["Head of Data at Scale at Mittakaava Oy | LinkedIn", "Head of Data at Scale", "Mittakaava Oy"],
+      ["(3) UX Designer | Peliyhtiö Oy | LinkedIn", "UX Designer", "Peliyhtiö Oy"],
       ["Suunnittelija - Kaupunki", "Suunnittelija", "Kaupunki"],
       ["Katso tämä työpaikka", "Katso tämä työpaikka", ""],
       ["Kehittäjä - Yritys - Tampere", "Kehittäjä - Yritys - Tampere", ""],

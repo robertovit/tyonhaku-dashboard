@@ -2,7 +2,10 @@
 
 Personal job-search tracker with gamification. UI text is Finnish. An installable PWA on Cloudflare Pages,
 with Pages Functions + D1 as the backend and Cloudflare Access in front. Usable on the phone; on Android the
-installed app is in the share menu. (It started as a claude.ai artifact; that version has been removed.)
+installed app is in the share menu. On a computer, a bookmarklet does the same (`lib/bookmarklet.ts`: it opens
+`/?title=…&url=…` with the page title, or the selected text; installed by dragging the link from the footer's
+"Lisää ilmoituksia tietokoneelta", hidden on a phone). A LinkedIn search page with `currentJobId` becomes the ad's
+`/jobs/view/<id>/` without a title (`parseShare`), so the server looks the ad up. (It started as a claude.ai artifact; that version has been removed.)
 A public demo with invented data runs on GitHub Pages (https://robertovit.github.io/tyonhaku-dashboard/).
 
 Stack: React 19 + TypeScript + Vite, charts with visx (D3 scales/shapes), Vitest, ESLint, Prettier,

@@ -3,6 +3,7 @@ import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } fro
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
 import { LogTable } from "./components/LogTable";
+import { BookmarkletHelp } from "./components/Bookmarklet";
 import { EditDialog, type EditTarget } from "./components/EditDialog";
 import { ApplyDialog, StatusDialog, type StatusTarget } from "./components/QuickDialogs";
 import { Confetti, Toast } from "./components/Effects";
@@ -421,6 +422,7 @@ export default function App() {
                 />
               </label>
             )}
+            {canWrite && <BookmarkletHelp />}
             {backend?.logoutUrl && (
               <a className="linkbtn" href={backend.logoutUrl}>
                 Kirjaudu ulos
