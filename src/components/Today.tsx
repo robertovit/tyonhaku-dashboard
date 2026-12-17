@@ -13,7 +13,8 @@ import { PixelIcon } from "./Pixels";
 export { URGENT_DAYS };
 
 /**
- * Character sheet, kept small: the avatar (a button to Varusteet; the worn items show on it), "Hakija LVL 5", the
+ * Character sheet, kept small: the avatar (a button to Varusteet; the worn items show on it), "Hakija LVL 5" with the
+ * envelope and the number of sent applications beside the level, the
  * XP meter to the next level and this week's applications against the goal, which the pencil changes in place.
  */
 export function PlayerPanel({
@@ -58,7 +59,14 @@ export function PlayerPanel({
       </button>
       <div className="player-main">
         <h2 id="playerH" className="player-title">
-          Hakija <span className="lvl">LVL {L.n}</span>
+          Hakija{" "}
+          <span className="player-stats">
+            <span className="lvl">LVL {L.n}</span>
+            <span className="player-sent pix" title="Hakemuksia yhteensä">
+              <PixelIcon name="mail" />
+              <span className="sr-only">Hakemuksia yhteensä</span> {game.total}
+            </span>
+          </span>
         </h2>
         <div
           className="xpbar"

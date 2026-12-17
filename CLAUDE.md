@@ -88,7 +88,9 @@ pixel icons from `Pixels.tsx`, then "+ Lisää hakemus"), which becomes a bottom
 `hooks/useMedia.ts`). The open tab is marked by background, color and `aria-selected`; arrowheads (▶▼ and the pixel
 `right`/`down` chevrons) only mark controls that open content below them. Calendar = deadline, clock = waiting time.
 The open view is in the URL hash (`#varusteet`; `useView` pushes history entries and follows back/forward).
-Tänään: a small character card (the avatar is a button to Varusteet, its worn items say the rest; "Hakija LVL 4"; the
+There is no top bar (the page's h1 is visually hidden). Tänään: a small character card (the avatar is a button to
+Varusteet, its worn items say the rest; "Hakija LVL 4" with the pixel envelope and the number of sent applications
+(`GameState.total`) beside the level; the
 pixel XP bar `XpBar` with "243 XP tasolle 5"; "2 / 3 hakemusta tällä viikolla", whose pencil edits the goal in place;
 the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one; three first, then
 "Näytä kaikki"; a row is a calendar leaf from `interviewLeaf` ("MA" / "TÄNÄÄN" in lime / a dashed "OLI" over "7.12."),
