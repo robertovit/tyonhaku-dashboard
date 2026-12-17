@@ -301,7 +301,18 @@ export default function App() {
                   onStatus={(a) => openStatus(a).then((s) => s != null)}
                   onEdit={(a) => setEdit({ app: a })}
                 />
-                <TodoPanel items={todos} canWrite={canWrite} onApply={openApply} onEdit={(a) => setEdit({ app: a })} />
+                <TodoPanel
+                  items={todos}
+                  canWrite={canWrite}
+                  onApply={openApply}
+                  onEdit={(a) => setEdit({ app: a })}
+                  onDelete={(a) =>
+                    guard(() => removeApp(a)).then(
+                      () => true,
+                      () => false,
+                    )
+                  }
+                />
                 <QuestPanel
                   due={fu.due}
                   snoozed={fu.snoozed}

@@ -728,21 +728,27 @@ export const TODOS_SHOWN = 3;
 /**
  * Saved places not applied for yet, soonest deadline first, three at a time: marking one applied lifts the next into
  * view. A row is the day box (days left), employer and role, and on a wide screen the deadline; it opens like the
- * follow-ups, with the links and "Merkitse haetuksi" / "Muokkaa". The XP shows after the save.
+ * follow-ups, with the links as framed buttons on the left and "Merkitse haetuksi" / "Muokkaa" / a red "Poista" (pressed
+ * twice, "Vahvista poisto") on the right. The XP shows after the save.
  */
 export function TodoPanel({
   items,
   canWrite,
   onApply,
   onEdit,
+  onDelete,
 }: {
   items: TodoItem[];
   canWrite: boolean;
   /** Resolves to whether the place was marked as applied. */
   onApply: (a: Application) => Promise<boolean>;
   onEdit: (a: Application) => void;
+  /** Resolves to whether the place was deleted. */
+  onDelete: (a: Application) => Promise<boolean>;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The row whose "Poista" was pressed once: the second press deletes, like in the edit dialog. */
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const closeRow = useCallback(() => setOpenId(null), []);
   const { listRef, headRef, run, busy } = useRefocus(
@@ -801,25 +807,23 @@ export function TodoPanel({
               </button>
               {open && (
                 <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${app.org}`}>
-                  <span className="sub">
-                    <span className="box-date" aria-hidden="true">
-                      {badge.when}
-                      {(app.url || app.links.length > 0) && " · "}
-                    </span>
-                    {app.url && (
-                      <a href={app.url} target="_blank" rel="noopener">
-                        ilmoitus ↗
-                      </a>
-                    )}
-                    {app.links.map((l, i) => (
-                      <span key={l}>
-                        {(app.url || i > 0) && " · "}
-                        <a href={l} target="_blank" rel="noopener">
+                  <span className="sub box-date" aria-hidden="true">
+                    {badge.when}
+                  </span>
+                  {(app.url || app.links.length > 0) && (
+                    <span className="q-links">
+                      {app.url && (
+                        <a className="btn" href={app.url} target="_blank" rel="noopener">
+                          Ilmoitus ↗
+                        </a>
+                      )}
+                      {app.links.map((l, i) => (
+                        <a key={l} className="btn" href={l} target="_blank" rel="noopener">
                           {i + 2}. linkki ↗
                         </a>
-                      </span>
-                    ))}
-                  </span>
+                      ))}
+                    </span>
+                  )}
                   {canWrite ? (
                     <div className="q-actions">
                       <button
@@ -832,6 +836,19 @@ export function TodoPanel({
                       </button>
                       <button type="button" className="btn" onClick={() => onEdit(app)}>
                         Muokkaa
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn danger end${confirm === app.id ? " confirm" : ""}`}
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm !== app.id) return setConfirm(app.id);
+                          setConfirm(null);
+                          void run(app.id, () => onDelete(app));
+                        }}
+                        onBlur={() => setConfirm((c) => (c === app.id ? null : c))}
+                      >
+                        {confirm === app.id ? "Vahvista poisto" : "Poista"}
                       </button>
                     </div>
                   ) : (

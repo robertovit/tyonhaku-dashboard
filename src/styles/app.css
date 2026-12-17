@@ -2532,6 +2532,18 @@ td .when-chip {
 .box-date {
   display: none;
 }
+.q-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.q-links a.btn {
+  text-decoration: none;
+}
+/* the red "Poista" keeps to the right edge, also when the actions wrap on a phone */
+.q-actions .end {
+  margin-left: auto;
+}
 @media (min-width: 721px) {
   .box-detail {
     flex-direction: row;
@@ -2584,6 +2596,9 @@ td .when-chip {
   }
   .box-date {
     display: inline;
+  }
+  .q-detail > .box-date {
+    display: block;
   }
   .box-detail {
     padding: 0 8px 12px;
