@@ -3,7 +3,7 @@ import { addDays, dayDiff, finDate, fmtDate, weekday, weekKey, weekLabel, weekSt
 import { fold } from "./search";
 import type { Application, Stage } from "./model";
 
-export type ActivityKind = "saved" | "sent" | "stage";
+export type ActivityKind = "sent" | "stage";
 export interface ActivityEvent {
   /** YYYY-MM-DD */
   d: string;
@@ -14,15 +14,15 @@ export interface ActivityEvent {
 }
 
 /**
- * Every dated event: a saved place on the day it was saved (only while it is still saved: marking it applied
- * replaces `d` with the send date), a sent application on its send date and each stage reached on its own day.
- * Stages without a day (old data) are left out and counted in `undated`.
+ * Every dated event: a sent application on its send date and each stage reached on its own day. Saved places
+ * (`todo`) are not applications yet and are left out. Stages without a day (old data) are counted in `undated`.
  */
 export function activityEvents(all: Application[]): { events: ActivityEvent[]; undated: number } {
   const events: ActivityEvent[] = [];
   let undated = 0;
   for (const app of all) {
-    events.push({ d: app.d, kind: app.status === "todo" ? "saved" : "sent", app });
+    if (app.status === "todo") continue;
+    events.push({ d: app.d, kind: "sent", app });
     for (const e of app.events) {
       if (e.d) events.push({ d: e.d, kind: "stage", stage: e.status, app });
       else undated++;
@@ -31,10 +31,10 @@ export function activityEvents(all: Application[]): { events: ActivityEvent[]; u
   return { events, undated };
 }
 
-const KIND_ORDER: Record<ActivityKind, number> = { saved: 0, sent: 1, stage: 2 };
+const KIND_ORDER: Record<ActivityKind, number> = { sent: 0, stage: 1 };
 const byName = (x: string, y: string) => fold(x).localeCompare(fold(y), "fi");
 
-/** The day's events: saved places, then sent applications, then answers; by employer, then role, within each. */
+/** The day's events: sent applications, then answers; by employer, then role, within each. */
 export function eventsOn(events: ActivityEvent[], day: string): ActivityEvent[] {
   return events
     .filter((e) => e.d === day)

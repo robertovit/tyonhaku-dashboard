@@ -3262,9 +3262,6 @@ td .when-chip {
   display: inline-block;
   flex: 0 0 auto;
 }
-.act-dot.saved {
-  background: var(--st-todo);
-}
 .act-dot.sent {
   background: var(--st-wait);
 }

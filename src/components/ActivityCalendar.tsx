@@ -12,19 +12,14 @@ import {
   type ActivityEvent,
   type ActivityKind,
 } from "../lib/activity";
-import { addDays, deadlineIso, finDate, fmtDate, longDate } from "../lib/dates";
+import { addDays, finDate, fmtDate, longDate } from "../lib/dates";
 import { xpForApp } from "../lib/game";
-import { deadlineLabel } from "../lib/labels";
 import { STATUS, type Application } from "../lib/model";
 import { PHONE, useMedia } from "../hooks/useMedia";
 import { Timeline } from "./History";
 
-const KIND_NAME: Record<ActivityKind, string> = {
-  saved: "Paikka tallennettu",
-  sent: "Hakemus lähetetty",
-  stage: "Vastaus kirjattu",
-};
-const KIND_SHORT: Record<ActivityKind, string> = { saved: "tallennettu", sent: "lähetetty", stage: "vastaus" };
+const KIND_NAME: Record<ActivityKind, string> = { sent: "Hakemus lähetetty", stage: "Vastaus kirjattu" };
+const KIND_SHORT: Record<ActivityKind, string> = { sent: "lähetetty", stage: "vastaus" };
 const HEAD_DAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
 const KEYS_HELP =
   "Päivät viikoittain, uusin viikko ylimpänä. Nuolinäppäimet vaihtavat päivää ja viikkoa, Home ja End siirtävät viikon alkuun ja loppuun, Page Up ja Page Down jakson kerrallaan.";
@@ -32,23 +27,9 @@ const KEYS_HELP =
 /** "pe 27.11." */
 const shortDay = (iso: string) => `${longDate(iso).split(" ")[0]} ${fmtDate(iso)}`;
 
-/** "Haku päättyy 11.12.", "Haku päättyi 3.11.", "Jatkuva haku" or "Ei määräaikaa". */
-function deadlineText(a: Application, today: string) {
-  const iso = deadlineIso(a);
-  if (!iso) return deadlineLabel(a.end, null, null).text;
-  return `${iso < today ? "Haku päättyi" : "Haku päättyy"} ${fmtDate(iso)}`;
-}
-
-/** The deadline as a fact on the card: "13.12.2026", "Jatkuva haku" or "Ei määräaikaa". */
-function deadlineFact(a: Application) {
-  const iso = deadlineIso(a);
-  return iso ? finDate(iso) : deadlineLabel(a.end, null, null).text;
-}
-
-/** The line under an event: the deadline of a saved place, whether a sent one has an answer, the answer's send date. */
-function eventDetail(e: ActivityEvent, today: string) {
+/** The line under an event: whether a sent application has an answer, or the answer's send date. */
+function eventDetail(e: ActivityEvent) {
   const a = e.app;
-  if (e.kind === "saved") return deadlineText(a, today);
   if (e.kind === "sent") {
     const last = a.events.at(-1);
     if (!last) return "Ei vastausta vielä";
@@ -60,8 +41,8 @@ function eventDetail(e: ActivityEvent, today: string) {
 /**
  * Hakuloki's activity calendar: one row per week (the newest on top), a square per day with the number of events,
  * and the week's sent applications against the goal. A day shows its events; an event opens the application's
- * card, and "Takaisin" returns to the same day. It always shows everything: the log's search and filter only
- * touch the list.
+ * card, and "Takaisin" returns to the same day. It shows every sent application (saved places are not applied
+ * for yet, so they stay in Tänään); the log's search and filter only touch the list.
  */
 export function ActivityCalendar({
   all,
@@ -70,16 +51,14 @@ export function ActivityCalendar({
   canWrite,
   onStatus,
   onEdit,
-  onApply,
 }: {
+  /** Sent applications. */
   all: Application[];
   today: string;
   goal: number;
   canWrite: boolean;
   onStatus: (a: Application) => void;
   onEdit: (a: Application) => void;
-  /** "Merkitse haetuksi" for a saved place. */
-  onApply: (a: Application) => void;
 }) {
   const phone = useMedia(PHONE);
   const count = phone ? 8 : 16;
@@ -140,15 +119,7 @@ export function ActivityCalendar({
   };
 
   const cardView = card && (
-    <AppCard
-      app={card}
-      day={sel}
-      canWrite={canWrite}
-      onBack={back}
-      onStatus={onStatus}
-      onEdit={onEdit}
-      onApply={onApply}
-    />
+    <AppCard app={card} day={sel} canWrite={canWrite} onBack={back} onStatus={onStatus} onEdit={onEdit} />
   );
   if (phone && cardView)
     return (
@@ -288,9 +259,7 @@ export function ActivityCalendar({
         </ul>
         {undated > 0 && <p className="sub act-undated">{eventsText(undated)} ilman päivämäärää ei näy kalenterissa.</p>}
       </section>
-      <div className="act-side">
-        {cardView ?? <DayEvents day={sel} events={dayEvents} today={today} onOpen={openCard} />}
-      </div>
+      <div className="act-side">{cardView ?? <DayEvents day={sel} events={dayEvents} onOpen={openCard} />}</div>
     </div>
   );
 }
@@ -298,12 +267,10 @@ export function ActivityCalendar({
 function DayEvents({
   day,
   events,
-  today,
   onOpen,
 }: {
   day: string;
   events: ActivityEvent[];
-  today: string;
   onOpen: (a: Application) => void;
 }) {
   return (
@@ -335,14 +302,14 @@ function DayEvents({
                         <b>{e.app.org}</b>
                       )}
                     </span>
-                    <span className="act-detail sub">{eventDetail(e, today)}</span>
+                    <span className="act-detail sub">{eventDetail(e)}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ol>
           <ul className="act-kinds" aria-label="Lajit">
-            {(["saved", "sent", "stage"] as ActivityKind[]).map((k) => (
+            {(["sent", "stage"] as ActivityKind[]).map((k) => (
               <li key={k}>
                 <i className={`act-dot ${k}`} /> {KIND_SHORT[k]}
               </li>
@@ -366,7 +333,6 @@ function AppCard({
   onBack,
   onStatus,
   onEdit,
-  onApply,
 }: {
   app: Application;
   day: string;
@@ -374,19 +340,12 @@ function AppCard({
   onBack: () => void;
   onStatus: (a: Application) => void;
   onEdit: (a: Application) => void;
-  onApply: (a: Application) => void;
 }) {
-  const saved = a.status === "todo";
-  const facts: [string, string][] = saved
-    ? [
-        ["Tallennettu", finDate(a.d)],
-        ["Haku päättyy", deadlineFact(a)],
-      ]
-    : [
-        ["Haettu", finDate(a.d)],
-        ["Haku päättyi", a.end || "–"],
-        ["Hakutapa", a.how || "–"],
-      ];
+  const facts: [string, string][] = [
+    ["Haettu", finDate(a.d)],
+    ["Haku päättyi", a.end || "–"],
+    ["Hakutapa", a.how || "–"],
+  ];
   return (
     <section className="act-card" aria-labelledby="actCardH">
       <button type="button" className="linkbtn act-back" onClick={onBack}>
@@ -397,7 +356,7 @@ function AppCard({
           <i className="dot" style={{ background: STATUS[a.status].color }} />
           {STATUS[a.status].label}
         </span>
-        {!saved && <span className="pix accent">+{xpForApp(a)} XP</span>}
+        <span className="pix accent">+{xpForApp(a)} XP</span>
       </p>
       <h3 id="actCardH" className="pix" tabIndex={-1}>
         {a.role || a.org}
@@ -414,15 +373,9 @@ function AppCard({
       <Timeline app={a} rail mark={day} />
       {canWrite && (
         <div className="act-card-actions">
-          {saved ? (
-            <button type="button" className="btn sm lime" onClick={() => onApply(a)}>
-              Merkitse haetuksi
-            </button>
-          ) : (
-            <button type="button" className="btn sm lime" onClick={() => onStatus(a)}>
-              Päivitä tila
-            </button>
-          )}
+          <button type="button" className="btn sm lime" onClick={() => onStatus(a)}>
+            Päivitä tila
+          </button>
           <button type="button" className="btn sm" onClick={() => onEdit(a)}>
             Muokkaa
           </button>
