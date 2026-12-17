@@ -99,8 +99,9 @@ or "Päivitä tila", "Peru" and "Muokkaa"),
 "Tallennetut paikat" (three
 first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
 `deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
-`URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links,
-"Merkitse haetuksi" and "Muokkaa") and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
+`URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links as
+framed buttons on the left ("Ilmoitus ↗", "2. linkki ↗"), "Merkitse haetuksi", "Muokkaa" and a red "Poista" at the
+right edge, pressed twice ("Vahvista poisto") like in the edit dialog) and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
 filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely; the grey box alone says so, with no date
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
