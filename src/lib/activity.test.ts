@@ -24,10 +24,9 @@ const app = (
 ): Application => normalize(id, { schema: 4, d, org, role: "Analyytikko", status, ...extra }, today);
 
 describe("activity events", () => {
-  it("shows a saved place on the day it was saved, not as sent", () => {
+  it("leaves out saved places: they are not applied for yet", () => {
     const { events } = activityEvents([app("s", "2026-11-20", "todo")]);
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ d: "2026-11-20", kind: "saved" });
+    expect(events).toEqual([]);
   });
   it("shows the send date and each stage on its own day", () => {
     const a = app("a", "2026-11-03", "int", { events: [{ status: "int", d: "2026-11-27" }] });
@@ -43,7 +42,7 @@ describe("activity events", () => {
     expect(events.map((e) => e.kind)).toEqual(["sent"]);
     expect(undated).toBe(1);
   });
-  it("orders a day: saved, sent, answers; by employer within each", () => {
+  it("orders a day: sent, answers; by employer within each", () => {
     const day = "2026-11-27";
     const list = [
       app("r", "2026-11-02", "int", { events: [{ status: "int", d: day }] }, "Revontuli Insight"),
@@ -53,7 +52,6 @@ describe("activity events", () => {
     ];
     const on = eventsOn(activityEvents(list).events, day);
     expect(on.map((e) => [e.kind, e.app.org])).toEqual([
-      ["saved", "Studio Virta"],
       ["sent", "Saaristo Software"],
       ["sent", "Tammi Data"],
       ["stage", "Revontuli Insight"],
@@ -86,7 +84,7 @@ describe("activity weeks", () => {
       "2026-11-28",
       "2026-11-29",
     ]);
-    expect(now.days.map((d) => d.total)).toEqual([1, 1, 1, 2, 0, 0, 0]);
+    expect(now.days.map((d) => d.total)).toEqual([1, 0, 1, 2, 0, 0, 0]);
     expect(now.days.map((d) => d.future)).toEqual([false, false, false, false, false, true, true]);
     expect(now.days.filter((d) => d.isToday).map((d) => d.iso)).toEqual([today]);
   });
