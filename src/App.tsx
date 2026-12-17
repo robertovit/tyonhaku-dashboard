@@ -12,11 +12,11 @@ import { useBackend } from "./hooks/useBackend";
 import { useCelebration } from "./hooks/useCelebration";
 import { useGear } from "./hooks/useGear";
 import { useToast } from "./hooks/useToast";
-import { addDays, dayDiff, deadlineIso, fmtDate, isoWeek, todayIso, weekday } from "./lib/dates";
+import { addDays, dayDiff, deadlineIso, fmtDate, todayIso } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
 import { appsText, deletedLabel, savedText } from "./lib/labels";
-import { followups, presentStatuses, SNOOZE_DAYS, summary, weeklySeries } from "./lib/stats";
+import { followups, presentStatuses, SNOOZE_DAYS, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
 import { toCsv } from "./lib/csv";
 import { parseBackup, toBackup } from "./lib/backup";
@@ -24,7 +24,6 @@ import { parseShare, splitAdTitle } from "./lib/share";
 import { UserFacingError } from "./lib/store";
 import { AUTH_MSG, LOGIN_URL } from "./lib/web";
 
-const WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
 /** Saved places: an open deadline 0, no date 1, an ended deadline 2. */
 const todoRank = (t: TodoItem) => (t.daysLeft == null ? 1 : t.daysLeft < 0 ? 2 : 0);
 const REPO_URL = "https://github.com/robertovit/tyonhaku-dashboard";
@@ -199,7 +198,6 @@ export default function App() {
   }
 
   const has = all.length > 0;
-  const s = summary(list);
   const add = canWrite ? () => setEdit({ app: null }) : null;
   const csv =
     backend?.downloads && has
@@ -212,28 +210,7 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <header className="frame topbar">
-        <h1>Työnhaku 2026</h1>
-        <div className="topstats">
-          <span>
-            <span>VKO</span> {isoWeek(today)}
-            <span className="wide">
-              {" "}
-              · {WEEKDAYS[weekday(today)]} {fmtDate(today)}
-            </span>
-          </span>
-          {has && (
-            <>
-              <span>
-                <span>HAKEMUKSET</span> {s.total}
-              </span>
-              <span className="wide">
-                <span>TYÖNANTAJAT</span> {s.orgCount}
-              </span>
-            </>
-          )}
-        </div>
-      </header>
+      <h1 className="sr-only">Työnhaku</h1>
 
       {backend?.demo && (
         <div className="frame notice demo-banner">
