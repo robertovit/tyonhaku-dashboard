@@ -177,6 +177,9 @@ export function EditDialog({
   const [separate, setSeparate] = useState(false);
   /** The server refused the new card: the same ad was stored meanwhile (perhaps from another device). */
   const [refusedFor, setRefusedFor] = useState("");
+  /** The new card being saved: the optimistic write puts it in `all` before the dialog closes, and it is not a
+   * second copy of itself ("Tämä ilmoitus on jo tallessa" flashed on every new save). */
+  const [savingId, setSavingId] = useState("");
   const shown = useRef<EditTarget | null>(null);
   const app = target?.app ?? null;
 
@@ -197,6 +200,7 @@ export function EditDialog({
       setArmedDelete(false);
       setSeparate(false);
       setRefusedFor("");
+      setSavingId("");
       setTypeTouched(!!target.app);
       // open for a stored application, and for "Lisää muut tiedot" when marking a saved place as applied
       setMore(!!target.app && (target.app.status !== "todo" || target.prefill?.status === "wait"));
@@ -216,20 +220,21 @@ export function EditDialog({
   }, [target, today]);
 
   // A new card whose link is an ad stored already: shown before a second card is saved.
+  const others = useMemo(() => (savingId ? all.filter((a) => a.id !== savingId) : all), [all, savingId]);
   const same = useMemo(() => {
     if (app) return null;
-    const found = findSameAd(all, draft.url);
+    const found = findSameAd(others, draft.url);
     if (found) return found;
-    const other = refusedFor ? all.find((a) => a.id === refusedFor) : undefined;
+    const other = refusedFor ? others.find((a) => a.id === refusedFor) : undefined;
     return other ? { app: other, reason: "Sama ilmoitus tallennettiin juuri toisella laitteella" } : null;
-  }, [app, all, draft.url, refusedFor]);
+  }, [app, others, draft.url, refusedFor]);
   const blocked = !!same && !separate;
   // Not the same link, but maybe the same job (employer and title): a suggestion that never blocks the save.
   const similar = useMemo(
-    () => (app || same ? null : findSimilar(all, draft, today)),
+    () => (app || same ? null : findSimilar(others, draft, today)),
     // the draft's other fields do not matter
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [app, same, all, draft.org, draft.role, draft.url, draft.end, draft.d, today],
+    [app, same, others, draft.org, draft.role, draft.url, draft.end, draft.d, today],
   );
   const offerLink =
     app && target?.addLink && target.addLink !== draft.url && !draft.links.includes(target.addLink)
@@ -311,12 +316,15 @@ export function EditDialog({
     if (early)
       return setError(`${STATUS[early.status].label} ${fmtDate(early.d)} on ennen hakupäivää. Tarkista päivät.`);
     const doc = buildDoc(draft, app, new Date().toISOString());
+    const id = app?.id ?? newId(draft.d, doc.org, doc.role);
     setSaving(true);
     setError("");
+    if (!app) setSavingId(id);
     try {
-      await onSave(app?.id ?? newId(draft.d, doc.org, doc.role), doc, editSavedLabel(app, doc.status), { separate });
+      await onSave(id, doc, editSavedLabel(app, doc.status), { separate });
       onClose();
     } catch (err) {
+      setSavingId("");
       if (err instanceof DuplicateAdError) {
         setRefusedFor(err.existing);
         setError("");
