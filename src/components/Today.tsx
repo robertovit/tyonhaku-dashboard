@@ -8,7 +8,10 @@ import type { PostItem } from "../lib/post";
 import type { Shield } from "../lib/shields";
 import type { Followup } from "../lib/stats";
 import { Avatar } from "./Avatar";
-import { PixelIcon } from "./Pixels";
+import { PixelIcon, type IconName } from "./Pixels";
+
+/** Day box symbols drawn as pixel icons, so they match the pixel-font numbers. */
+const GLYPHS: Record<string, IconName> = { "!": "bang", "✕": "cross", "∞": "infinity" };
 
 export { URGENT_DAYS };
 
@@ -790,7 +793,7 @@ export function TodoPanel({
                 onClick={() => setOpenId(open ? null : app.id)}
               >
                 <span className={`day-box ${badge.tone}`} aria-hidden="true">
-                  {badge.tone === "past" ? <PixelIcon name="cross" /> : <b className="pix">{badge.big}</b>}
+                  {GLYPHS[badge.big] ? <PixelIcon name={GLYPHS[badge.big]} /> : <b className="pix">{badge.big}</b>}
                   <small>{badge.unit}</small>
                 </span>
                 <span className="what">

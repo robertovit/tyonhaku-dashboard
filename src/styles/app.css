@@ -2432,6 +2432,7 @@ td .when-chip {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   line-height: 1;
   color: var(--ink);
 }
@@ -2440,8 +2441,17 @@ td .when-chip {
   font-size: 20px;
 }
 .day-box small {
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-pix);
+  font-size: 12px;
+  font-weight: 400;
+}
+.day-box .pxicon {
+  width: auto;
+  height: 14px;
+}
+.day-box .pxicon-infinity {
+  height: 10px;
+  margin-block: 2px;
 }
 .day-box.urgent {
   background: var(--accent);
@@ -2460,11 +2470,6 @@ td .when-chip {
 .day-box.past {
   border-color: var(--danger);
   color: var(--danger);
-  gap: 4px;
-}
-.day-box.past .pxicon {
-  width: 14px;
-  height: 14px;
 }
 .day-box.wait {
   border-color: var(--warm);
