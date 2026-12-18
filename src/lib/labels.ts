@@ -5,11 +5,42 @@ import type { Status } from "./model";
 /** Days left before a saved ad's deadline counts as urgent (shown on the Tänään badge). */
 export const URGENT_DAYS = 3;
 
+/**
+ * Tallennetut paikat sorts a continuous search (or one without a date) as if it ended this many days from now:
+ * such ads often ask to apply soon, so it stays near the top, below the places that truly end sooner.
+ */
+export const CONTINUOUS_SORT_DAYS = 7;
+
+/** A saved place in Tallennetut paikat: its deadline day and the days left (both null without a readable day). */
+export interface TodoOrderItem {
+  app: { d: string; end: string };
+  deadline: string | null;
+  daysLeft: number | null;
+}
+
+/** Where a saved place sorts: by days left (continuous at `CONTINUOUS_SORT_DAYS`), unreadable text, then ended. */
+const todoSortKey = ({ app, daysLeft }: TodoOrderItem): [number, number] => {
+  if (daysLeft != null) return daysLeft < 0 ? [2, 0] : [0, daysLeft];
+  const t = app.end.trim();
+  return !t || /jatkuva/i.test(t) ? [0, CONTINUOUS_SORT_DAYS + 0.5] : [1, 0];
+};
+
+/**
+ * The order of Tallennetut paikat (the panel shows three): open deadlines soonest first, a continuous search as if
+ * it ended in `CONTINUOUS_SORT_DAYS` (after a place that really ends that day), then deadlines given as words, and
+ * ended ones last; ties go to the place saved first.
+ */
+export function compareTodos(x: TodoOrderItem, y: TodoOrderItem): number {
+  const [xr, xd] = todoSortKey(x);
+  const [yr, yd] = todoSortKey(y);
+  return xr - yr || xd - yd || (x.deadline ?? "").localeCompare(y.deadline ?? "") || x.app.d.localeCompare(y.app.d);
+}
+
 export type DeadlineTone = "past" | "urgent" | "soon" | "none";
 
 /**
- * "Haku päättyy 3 pv päästä", "… tänään", "… huomenna", "Haku päättyi 3.11." or, without a readable date, the
- * ad's own wording ("jatkuva haku") or "Ei määräaikaa". `date` is the day itself where one is known.
+ * "Haku päättyy 3 pv päästä", "… tänään", "… huomenna", "Haku päättyi 3.11." or, without a readable date,
+ * "Jatkuva haku" (also for an empty deadline) or the ad's own wording ("Määräaika: heti"). `date` is the day itself where one is known.
  */
 export function deadlineLabel(
   end: string,
@@ -18,8 +49,8 @@ export function deadlineLabel(
 ): { text: string; date: string; tone: DeadlineTone } {
   if (deadline == null || daysLeft == null) {
     const own = end.trim();
-    if (/jatkuva/i.test(own)) return { text: "Jatkuva haku", date: "", tone: "none" };
-    return { text: own ? `Määräaika: ${own}` : "Ei määräaikaa", date: "", tone: "none" };
+    if (!own || /jatkuva/i.test(own)) return { text: "Jatkuva haku", date: "", tone: "none" };
+    return { text: `Määräaika: ${own}`, date: "", tone: "none" };
   }
   const date = fmtDate(deadline);
   if (daysLeft < 0) return { text: `Haku päättyi ${date}`, date: "", tone: "past" };
@@ -30,8 +61,8 @@ export function deadlineLabel(
 }
 
 /**
- * The day box of a saved place: days left in big type ("3" over "pv"), "0 tänään", "! päättyi", "∞ jatkuva" or
- * "– ei pvm"; `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
+ * The day box of a saved place: days left in big type ("3" over "pv"), "0 tänään", "! päättyi", "∞ jatkuva" (also
+ * for an empty deadline) or "– ei pvm" (a deadline in words the app cannot read); `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
  */
 export function deadlineBadge(
   end: string,
@@ -40,7 +71,7 @@ export function deadlineBadge(
 ): { big: string; unit: string; tone: DeadlineTone; when: string } {
   if (deadline == null || daysLeft == null) {
     const { text } = deadlineLabel(end, deadline, daysLeft);
-    return /jatkuva/i.test(end)
+    return !end.trim() || /jatkuva/i.test(end)
       ? { big: "∞", unit: "jatkuva", tone: "none", when: text }
       : { big: "–", unit: "ei pvm", tone: "none", when: text };
   }

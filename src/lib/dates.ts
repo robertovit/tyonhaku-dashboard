@@ -47,21 +47,22 @@ export function waitingSince(a: { d: string; end: string }): string {
   return !iso || iso < a.d ? a.d : iso;
 }
 
-/** What a stored deadline (`end`) says: a day, an open-ended search, nothing, or other words from the ad. */
-export type DeadlineValue =
-  { kind: "date"; iso: string } | { kind: "open" } | { kind: "none" } | { kind: "text"; text: string };
+/**
+ * What a stored deadline (`end`) says: a day, an open-ended search, or other words from the ad. An empty deadline is
+ * an open-ended search too: an ad without a date (an open application, say) is open until filled.
+ */
+export type DeadlineValue = { kind: "date"; iso: string } | { kind: "open" } | { kind: "text"; text: string };
 export const CONTINUOUS = "jatkuva haku";
 export function readDeadline(end: string, ref: string): DeadlineValue {
   const t = end.trim();
-  if (!t) return { kind: "none" };
-  if (/jatkuva/i.test(t)) return { kind: "open" };
+  if (!t || /jatkuva/i.test(t)) return { kind: "open" };
   const iso = parseFinDate(t, ref);
   return iso ? { kind: "date", iso } : { kind: "text", text: t };
 }
 /** A deadline from an ad ("31.10." or "jatkuva haku") as the picker stores it: with the year, or "" if unreadable. */
 export function deadlineFromAd(raw: string, ref: string): string {
   const v = readDeadline(raw, ref);
-  return v.kind === "date" ? finDate(v.iso) : v.kind === "open" ? CONTINUOUS : "";
+  return v.kind === "date" ? finDate(v.iso) : v.kind === "open" && raw.trim() ? CONTINUOUS : "";
 }
 
 /** The deadline of an application or saved ad, or null when there is none ("jatkuva haku", empty). */

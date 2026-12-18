@@ -97,8 +97,9 @@ the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once 
 the employer and, on a phone, "klo 10.00 · role" under it, on a wide screen the time on the right; it opens "Siirrä"
 or "Päivitä tila", "Peru" and "Muokkaa"),
 "Tallennetut paikat" (three
-first, then "Näytä kaikki"; open deadlines soonest first, then no date, ended ones last; a row is the day box from
-`deadlineBadge` in `lib/labels.ts` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm", lime within
+first, then "Näytä kaikki"; `compareTodos` in `lib/labels.ts`: open deadlines soonest first, a continuous search as if it
+ended in `CONTINUOUS_SORT_DAYS` (7), then a deadline in unreadable words, ended ones last; a row is the day box from
+`deadlineBadge` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm" for unreadable words, lime within
 `URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links as
 framed buttons on the left ("Ilmoitus ↗", "2. linkki ↗"), "Merkitse haetuksi", "Muokkaa" and a red "Poista" at the
 right edge, pressed twice ("Vahvista poisto") like in the edit dialog) and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
@@ -158,7 +159,8 @@ clears the time, keeps status and history) and "Muokkaa". A passed one stays unt
 Inquiry (schema 5): `asked` is the day the applicant last asked the employer how the search is going ("" = never;
 not kept for `todo`). It shows in the timeline as "Kysyin tilannetta" (before the stages dated after it), is corrected
 or removed under "Korjaa historiaa", and is the CSV column "Kysytty".
-The deadline `end` stays text: the picker ("Haku päättyy": a day, "Jatkuva haku" or empty) stores a day with its
+The deadline `end` stays text: the picker ("Haku päättyy": a day or "Jatkuva haku"; an empty deadline means
+continuous too, so there is no separate "no date") stores a day with its
 year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
 typed until changed. `todayIso()` is the device's local day (not UTC).
 Statuses: `todo` (haettava: a saved ad, not applied yet), `wait` (ei vastausta), `no` (ei valittu),

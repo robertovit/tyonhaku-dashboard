@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { dayDiff, deadlineIso } from "./dates";
 import { milestoneProgress } from "./game";
-import { appsText, deadlineBadge, deadlineLabel, inquiryMessage, savedText, sentLabel, waitLabel } from "./labels";
+import {
+  appsText,
+  compareTodos,
+  CONTINUOUS_SORT_DAYS,
+  deadlineBadge,
+  deadlineLabel,
+  inquiryMessage,
+  savedText,
+  sentLabel,
+  waitLabel,
+} from "./labels";
 
 const today = "2026-11-27";
 const label = (end: string) => {
@@ -25,7 +35,7 @@ describe("deadline and waiting texts", () => {
       tone: "none",
     });
     expect(label("3.12.2026")).toMatchObject({ text: "Haku päättyy 6 pv päästä", date: "3.12." });
-    expect(label("")).toEqual({ text: "Ei määräaikaa", date: "", tone: "none" });
+    expect(label("")).toEqual({ text: "Jatkuva haku", date: "", tone: "none" });
   });
   it("puts the days left in the saved place's day box", () => {
     const badge = (end: string) => {
@@ -38,11 +48,39 @@ describe("deadline and waiting texts", () => {
     expect(badge("27.11.")).toEqual({ big: "0", unit: "tänään", tone: "urgent", when: "Haku päättyy tänään" });
     expect(badge("20.11.")).toEqual({ big: "!", unit: "päättyi", tone: "past", when: "Haku päättyi 20.11." });
     expect(badge("Jatkuva haku")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
-    expect(badge("")).toEqual({ big: "–", unit: "ei pvm", tone: "none", when: "Ei määräaikaa" });
+    expect(badge("")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
     expect(badge("pian")).toMatchObject({ big: "–", when: "Määräaika: pian" });
   });
   it("counts the wait in days", () => {
     expect(waitLabel(47)).toBe("Odottanut 47 pv");
+  });
+});
+
+describe("order of saved places", () => {
+  const item = (id: string, end: string, d = "2026-11-01") => {
+    const deadline = deadlineIso({ d, end });
+    return { id, app: { d, end }, deadline, daysLeft: deadline ? dayDiff(today, deadline) : null };
+  };
+  const order = (...xs: ReturnType<typeof item>[]) => [...xs].sort(compareTodos).map((x) => x.id);
+  it("puts a continuous search with a place ending in a week, after the ones that end sooner", () => {
+    expect(CONTINUOUS_SORT_DAYS).toBe(7);
+    expect(
+      order(
+        item("ended", "20.11."),
+        item("later", "9.12."),
+        item("words", "heti"),
+        item("open", "jatkuva haku"),
+        item("week", "4.12."),
+        item("six", "3.12."),
+        item("soon", "30.11."),
+        item("eight", "5.12."),
+      ),
+    ).toEqual(["soon", "six", "week", "open", "eight", "later", "words", "ended"]);
+  });
+  it("treats an empty deadline as continuous and keeps the one saved first on top", () => {
+    expect(
+      order(item("new", "", "2026-11-20"), item("old", "Jatkuva haku", "2026-10-02"), item("eight", "5.12.")),
+    ).toEqual(["old", "new", "eight"]);
   });
 });
 

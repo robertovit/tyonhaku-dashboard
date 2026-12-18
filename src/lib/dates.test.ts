@@ -7,8 +7,8 @@ describe("deadline picker values", () => {
     expect(longDate("2027-01-31")).toBe("su 31.1.2027");
   });
   it("reads every stored form", () => {
-    expect(readDeadline("", "2026-11-28")).toEqual({ kind: "none" });
-    expect(readDeadline("  ", "2026-11-28")).toEqual({ kind: "none" });
+    expect(readDeadline("", "2026-11-28")).toEqual({ kind: "open" });
+    expect(readDeadline("  ", "2026-11-28")).toEqual({ kind: "open" });
     expect(readDeadline("jatkuva haku", "2026-11-28")).toEqual({ kind: "open" });
     expect(readDeadline("Jatkuva", "2026-11-28")).toEqual({ kind: "open" });
     expect(readDeadline("31.1.2027", "2026-11-28")).toEqual({ kind: "date", iso: "2027-01-31" });
