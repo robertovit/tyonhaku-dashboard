@@ -22,9 +22,10 @@ const label = (end: string) => {
 describe("deadline and waiting texts", () => {
   it("says how long a saved ad stays open", () => {
     expect(label("30.11.")).toEqual({ text: "Haku päättyy 3 pv päästä", date: "30.11.", tone: "urgent" });
+    expect(label("29.11.")).toMatchObject({ text: "Haku päättyy 2 pv päästä", tone: "urgent" });
     expect(label("9.12.")).toMatchObject({ text: "Haku päättyy 12 pv päästä", tone: "soon" });
-    expect(label("28.11.")).toMatchObject({ text: "Haku päättyy huomenna", tone: "urgent" });
-    expect(label("27.11.")).toMatchObject({ text: "Haku päättyy tänään", tone: "urgent" });
+    expect(label("28.11.")).toMatchObject({ text: "Haku päättyy huomenna", tone: "last" });
+    expect(label("27.11.")).toMatchObject({ text: "Haku päättyy tänään", tone: "last" });
   });
   it("tells an ended search and one without a date apart", () => {
     expect(label("20.11.")).toEqual({ text: "Haku päättyi 20.11.", date: "", tone: "past" });
@@ -44,9 +45,10 @@ describe("deadline and waiting texts", () => {
     };
     expect(badge("30.11.")).toEqual({ big: "3", unit: "pv", tone: "urgent", when: "Haku päättyy ma 30.11." });
     expect(badge("9.12.")).toEqual({ big: "12", unit: "pv", tone: "soon", when: "Haku päättyy ke 9.12." });
-    expect(badge("28.11.")).toMatchObject({ big: "1", tone: "urgent", when: "Haku päättyy huomenna 28.11." });
-    expect(badge("27.11.")).toEqual({ big: "0", unit: "tänään", tone: "urgent", when: "Haku päättyy tänään" });
-    expect(badge("20.11.")).toEqual({ big: "!", unit: "päättyi", tone: "past", when: "Haku päättyi 20.11." });
+    expect(badge("29.11.")).toMatchObject({ big: "2", unit: "pv", tone: "urgent" });
+    expect(badge("28.11.")).toEqual({ big: "!", unit: "1 pv", tone: "last", when: "Haku päättyy huomenna 28.11." });
+    expect(badge("27.11.")).toEqual({ big: "!", unit: "tänään", tone: "last", when: "Haku päättyy tänään" });
+    expect(badge("20.11.")).toEqual({ big: "✕", unit: "päättyi", tone: "past", when: "Haku päättyi 20.11." });
     expect(badge("Jatkuva haku")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
     expect(badge("")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
     expect(badge("pian")).toMatchObject({ big: "–", when: "Määräaika: pian" });
@@ -62,11 +64,12 @@ describe("order of saved places", () => {
     return { id, app: { d, end }, deadline, daysLeft: deadline ? dayDiff(today, deadline) : null };
   };
   const order = (...xs: ReturnType<typeof item>[]) => [...xs].sort(compareTodos).map((x) => x.id);
-  it("puts a continuous search with a place ending in a week, after the ones that end sooner", () => {
+  it("puts ended searches on top, then a continuous search with a place ending in a week", () => {
     expect(CONTINUOUS_SORT_DAYS).toBe(7);
     expect(
       order(
         item("ended", "20.11."),
+        item("endedEarlier", "10.11."),
         item("later", "9.12."),
         item("words", "heti"),
         item("open", "jatkuva haku"),
@@ -75,7 +78,7 @@ describe("order of saved places", () => {
         item("soon", "30.11."),
         item("eight", "5.12."),
       ),
-    ).toEqual(["soon", "six", "week", "open", "eight", "later", "words", "ended"]);
+    ).toEqual(["endedEarlier", "ended", "soon", "six", "week", "open", "eight", "later", "words"]);
   });
   it("treats an empty deadline as continuous and keeps the one saved first on top", () => {
     expect(

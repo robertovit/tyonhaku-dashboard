@@ -790,7 +790,7 @@ export function TodoPanel({
                 onClick={() => setOpenId(open ? null : app.id)}
               >
                 <span className={`day-box ${badge.tone}`} aria-hidden="true">
-                  <b className="pix">{badge.big}</b>
+                  {badge.tone === "past" ? <PixelIcon name="cross" /> : <b className="pix">{badge.big}</b>}
                   <small>{badge.unit}</small>
                 </span>
                 <span className="what">

@@ -31,6 +31,7 @@
   --empty: #27362d;
   --locked: #3d4d43;
   --danger: #f0a291;
+  --alert: #f2c14e; /* a saved place ending today or tomorrow */
   --backdrop: rgba(8, 11, 9, 0.82);
   --av-bg: #141915;
   --xp-well: #141915; /* XP bar: its inside; then the empty blocks and the lower half of a filled one */
@@ -68,6 +69,7 @@
     --empty: #e1e6dc;
     --locked: #b8c4ba;
     --danger: #b3261e;
+    --alert: #e3a92b;
     --backdrop: rgba(20, 25, 21, 0.55);
     --av-bg: #27362d;
     --xp-well: #1d2822;
@@ -2446,9 +2448,23 @@ td .when-chip {
   border-color: var(--accent);
   color: var(--on-accent);
 }
-.day-box.none,
-.day-box.past {
+.day-box.last {
+  background: var(--alert);
+  border-color: var(--alert);
+  color: var(--on-accent);
+}
+.day-box.none {
   color: var(--muted);
+}
+/* ended and not handled: a red cross until it is marked applied or deleted */
+.day-box.past {
+  border-color: var(--danger);
+  color: var(--danger);
+  gap: 4px;
+}
+.day-box.past .pxicon {
+  width: 14px;
+  height: 14px;
 }
 .day-box.wait {
   border-color: var(--warm);
@@ -2522,9 +2538,14 @@ td .when-chip {
   color: var(--accent-ink);
   font-weight: 700;
 }
-.box-when.none,
-.box-when.past {
+.box-when.last {
+  font-weight: 700;
+}
+.box-when.none {
   color: var(--muted);
+}
+.box-when.past {
+  color: var(--danger);
 }
 .box-detail {
   padding-left: 80px;
