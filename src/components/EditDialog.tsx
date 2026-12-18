@@ -665,7 +665,8 @@ export function EditDialog({
 }
 
 /**
- * "Haku päättyy": a calendar day, "Jatkuva haku" or nothing (the ad gives no deadline). A day is stored with its
+ * "Haku päättyy": a calendar day or "Jatkuva haku", which is also what an empty deadline means (an ad without a
+ * date, an open application), so a new card starts as continuous and the chip takes a day away. A day is stored with its
  * year ("31.1.2027"). An older value is shown as read and kept as typed until it is changed, so "30.11. klo 16"
  * keeps its time; words the app cannot read ("heti") are shown as they are.
  */
@@ -686,10 +687,8 @@ function DeadlineField({
     v.kind === "date"
       ? longDate(v.iso)
       : v.kind === "open"
-        ? "Haku on auki toistaiseksi."
-        : v.kind === "text"
-          ? `Ilmoituksessa: ${v.text}. Valitse päivä, jos se tiedetään.`
-          : "Jätä tyhjäksi, jos ilmoitus ei kerro määräaikaa.";
+        ? "Haku on auki toistaiseksi. Valitse päivä, jos ilmoitus kertoo määräajan."
+        : `Ilmoituksessa: ${v.text}. Valitse päivä, jos se tiedetään.`;
   return (
     <div className={`${className} deadline-field`}>
       <label htmlFor="f-end">Haku päättyy</label>
@@ -705,7 +704,7 @@ function DeadlineField({
           type="button"
           className="chip"
           aria-pressed={v.kind === "open"}
-          onClick={() => onChange(v.kind === "open" ? "" : CONTINUOUS)}
+          onClick={() => v.kind !== "open" && onChange(CONTINUOUS)}
         >
           Jatkuva haku
         </button>
@@ -714,11 +713,6 @@ function DeadlineField({
         <span className="hint" id="f-end-note">
           {note}
         </span>
-        {v.kind !== "none" && (
-          <button type="button" className="linkbtn" onClick={() => onChange("")}>
-            Tyhjennä
-          </button>
-        )}
       </div>
     </div>
   );

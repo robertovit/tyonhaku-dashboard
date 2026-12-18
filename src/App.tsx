@@ -15,7 +15,7 @@ import { useToast } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, todayIso } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
-import { appsText, deletedLabel, savedText } from "./lib/labels";
+import { appsText, compareTodos, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
 import { toCsv } from "./lib/csv";
@@ -25,7 +25,6 @@ import { UserFacingError } from "./lib/store";
 import { AUTH_MSG, LOGIN_URL } from "./lib/web";
 
 /** Saved places: an open deadline 0, no date 1, an ended deadline 2. */
-const todoRank = (t: TodoItem) => (t.daysLeft == null ? 1 : t.daysLeft < 0 ? 2 : 0);
 const REPO_URL = "https://github.com/robertovit/tyonhaku-dashboard";
 
 export default function App() {
@@ -69,13 +68,8 @@ export default function App() {
           const deadline = deadlineIso(app);
           return { app, deadline, daysLeft: deadline ? dayDiff(today, deadline) : null };
         })
-        // Open deadlines first, soonest on top, then those without a date, and ended ones last: the panel shows three.
-        .sort(
-          (x, y) =>
-            todoRank(x) - todoRank(y) ||
-            (x.deadline ?? "").localeCompare(y.deadline ?? "") ||
-            x.app.d.localeCompare(y.app.d),
-        ),
+        // Soonest deadline on top, a continuous search as if it ended in a week, ended ones last: the panel shows three.
+        .sort(compareTodos),
     [all, today],
   );
   const game = useMemo(() => (apps ? gameState(list, goal, today) : null), [apps, list, goal, today]);
