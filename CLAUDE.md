@@ -97,10 +97,11 @@ the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once 
 the employer and, on a phone, "klo 10.00 · role" under it, on a wide screen the time on the right; it opens "Siirrä"
 or "Päivitä tila", "Peru" and "Muokkaa"),
 "Tallennetut paikat" (three
-first, then "Näytä kaikki"; `compareTodos` in `lib/labels.ts`: open deadlines soonest first, a continuous search as if it
-ended in `CONTINUOUS_SORT_DAYS` (7), then a deadline in unreadable words, ended ones last; a row is the day box from
-`deadlineBadge` ("3 pv", "0 tänään", "! päättyi", "∞ jatkuva", "– ei pvm" for unreadable words, lime within
-`URGENT_DAYS`), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links as
+first, then "Näytä kaikki"; `compareTodos` in `lib/labels.ts`: ended searches first (the longest ended on top, so it
+gets marked applied or deleted), open deadlines soonest first, a continuous search as if it ended in
+`CONTINUOUS_SORT_DAYS` (7), then a deadline in unreadable words; a row is the day box from `deadlineBadge` ("3 pv",
+lime within `URGENT_DAYS`; "! 1 pv" / "! tänään" in `--alert` amber within `LAST_DAYS`; a red cross "päättyi"; the !, ✕ and ∞ are pixel icons (`GLYPHS` in Today.tsx) and every day box is in the pixel font;
+"∞ jatkuva"; "– ei pvm" for unreadable words), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links as
 framed buttons on the left ("Ilmoitus ↗", "2. linkki ↗"), "Merkitse haetuksi", "Muokkaa" and a red "Poista" at the
 right edge, pressed twice ("Vahvista poisto") like in the edit dialog) and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
 filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely; the grey box alone says so, with no date

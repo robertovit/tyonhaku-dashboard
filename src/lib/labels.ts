@@ -20,15 +20,16 @@ export interface TodoOrderItem {
 
 /** Where a saved place sorts: by days left (continuous at `CONTINUOUS_SORT_DAYS`), unreadable text, then ended. */
 const todoSortKey = ({ app, daysLeft }: TodoOrderItem): [number, number] => {
-  if (daysLeft != null) return daysLeft < 0 ? [2, 0] : [0, daysLeft];
+  if (daysLeft != null) return daysLeft < 0 ? [-1, 0] : [0, daysLeft];
   const t = app.end.trim();
   return !t || /jatkuva/i.test(t) ? [0, CONTINUOUS_SORT_DAYS + 0.5] : [1, 0];
 };
 
 /**
- * The order of Tallennetut paikat (the panel shows three): open deadlines soonest first, a continuous search as if
- * it ended in `CONTINUOUS_SORT_DAYS` (after a place that really ends that day), then deadlines given as words, and
- * ended ones last; ties go to the place saved first.
+ * The order of Tallennetut paikat (the panel shows three): ended searches first, the longest ended on top, so one
+ * is marked applied or deleted instead of being forgotten; then open deadlines soonest first, a continuous search as
+ * if it ended in `CONTINUOUS_SORT_DAYS` (after a place that really ends that day), and deadlines given as words;
+ * ties go to the place saved first.
  */
 export function compareTodos(x: TodoOrderItem, y: TodoOrderItem): number {
   const [xr, xd] = todoSortKey(x);
@@ -36,7 +37,14 @@ export function compareTodos(x: TodoOrderItem, y: TodoOrderItem): number {
   return xr - yr || xd - yd || (x.deadline ?? "").localeCompare(y.deadline ?? "") || x.app.d.localeCompare(y.app.d);
 }
 
-export type DeadlineTone = "past" | "urgent" | "soon" | "none";
+/** Days left from which a saved place's day box turns to the alert color with "!" (today and tomorrow). */
+export const LAST_DAYS = 1;
+
+/** `last`: ends today or tomorrow; `urgent`: within `URGENT_DAYS`; `past`: ended, still waiting to be handled. */
+export type DeadlineTone = "past" | "last" | "urgent" | "soon" | "none";
+
+const toneFor = (daysLeft: number): DeadlineTone =>
+  daysLeft <= LAST_DAYS ? "last" : daysLeft <= URGENT_DAYS ? "urgent" : "soon";
 
 /**
  * "Haku päättyy 3 pv päästä", "… tänään", "… huomenna", "Haku päättyi 3.11." or, without a readable date,
@@ -54,14 +62,15 @@ export function deadlineLabel(
   }
   const date = fmtDate(deadline);
   if (daysLeft < 0) return { text: `Haku päättyi ${date}`, date: "", tone: "past" };
-  const tone = daysLeft <= URGENT_DAYS ? "urgent" : "soon";
+  const tone = toneFor(daysLeft);
   if (daysLeft === 0) return { text: "Haku päättyy tänään", date, tone };
   if (daysLeft === 1) return { text: "Haku päättyy huomenna", date, tone };
   return { text: `Haku päättyy ${daysLeft} pv päästä`, date, tone };
 }
 
 /**
- * The day box of a saved place: days left in big type ("3" over "pv"), "0 tänään", "! päättyi", "∞ jatkuva" (also
+ * The day box of a saved place: days left in big type ("3" over "pv"), "! tänään" and "! 1 pv" in the alert color,
+ * "✕ päättyi" in red (drawn as a pixel cross), "∞ jatkuva" (also
  * for an empty deadline) or "– ei pvm" (a deadline in words the app cannot read); `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
  */
 export function deadlineBadge(
@@ -75,10 +84,10 @@ export function deadlineBadge(
       ? { big: "∞", unit: "jatkuva", tone: "none", when: text }
       : { big: "–", unit: "ei pvm", tone: "none", when: text };
   }
-  if (daysLeft < 0) return { big: "!", unit: "päättyi", tone: "past", when: `Haku päättyi ${fmtDate(deadline)}` };
-  const tone = daysLeft <= URGENT_DAYS ? "urgent" : "soon";
-  if (daysLeft === 0) return { big: "0", unit: "tänään", tone, when: "Haku päättyy tänään" };
-  if (daysLeft === 1) return { big: "1", unit: "pv", tone, when: `Haku päättyy huomenna ${fmtDate(deadline)}` };
+  if (daysLeft < 0) return { big: "✕", unit: "päättyi", tone: "past", when: `Haku päättyi ${fmtDate(deadline)}` };
+  const tone = toneFor(daysLeft);
+  if (daysLeft === 0) return { big: "!", unit: "tänään", tone, when: "Haku päättyy tänään" };
+  if (daysLeft === 1) return { big: "!", unit: "1 pv", tone, when: `Haku päättyy huomenna ${fmtDate(deadline)}` };
   return { big: String(daysLeft), unit: "pv", tone, when: `Haku päättyy ${shortDate(deadline)}` };
 }
 
