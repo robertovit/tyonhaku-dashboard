@@ -111,15 +111,15 @@ beside it and the reason only as a tooltip and in the row's accessible name; clo
 "Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
 radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
-one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has the CSV download (always everything), a text search
+one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has a text search
 over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
 the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
-wider screens (same rows, order and filter). Above the list, the activity calendar (`ActivityCalendar.tsx`,
+wider screens (same rows, order and filter), with the CSV download (always everything) at the end. Above the log, in its own "Viikkokalenteri" panel, the activity calendar (`ActivityCalendar.tsx`,
 `lib/activity.ts`): a row per Monday–Sunday week, newest on top (16 weeks, 8 on a phone, paged with ‹ ›), a square per
-day with its number of events (a send date, each dated stage; undated stages are counted below it; saved places are
-left out, they are not applied for yet) and the week's sent applications against the goal (counted like `weeklySeries`). It
+day with the number of applications sent (by send date only: answers are not shown, nor saved places, which are not
+applied for yet) and the week's sent applications against the goal (counted like `weeklySeries`). It
 always shows every sent application; the search and chips only filter the list. A day lists
-its events; one opens the application's card (`Timeline` with `mark` on the day, "Päivitä tila" /
+its applications; one opens the application's card (`Timeline` with `mark` on the day, "Päivitä tila" /
 "Muokkaa"), on a phone in place of the calendar, and "Takaisin" returns focus to the day. Roving tabindex
 with arrows, Home/End and PageUp/PageDown, never past today.
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through

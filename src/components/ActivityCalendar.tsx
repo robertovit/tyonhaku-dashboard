@@ -1,25 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  activityEvents,
-  activityWeeks,
-  dayName,
-  eventsOn,
-  eventsText,
-  focusDay,
-  moveDay,
-  pageOf,
-  rangeLabel,
-  type ActivityEvent,
-  type ActivityKind,
-} from "../lib/activity";
+import { activityWeeks, dayName, focusDay, moveDay, pageOf, rangeLabel, sentOn } from "../lib/activity";
 import { addDays, finDate, fmtDate, longDate } from "../lib/dates";
 import { xpForApp } from "../lib/game";
+import { appsText } from "../lib/labels";
 import { STATUS, type Application } from "../lib/model";
 import { PHONE, useMedia } from "../hooks/useMedia";
 import { Timeline } from "./History";
 
-const KIND_NAME: Record<ActivityKind, string> = { sent: "Hakemus lähetetty", stage: "Vastaus kirjattu" };
-const KIND_SHORT: Record<ActivityKind, string> = { sent: "lähetetty", stage: "vastaus" };
 const HEAD_DAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
 const KEYS_HELP =
   "Päivät viikoittain, uusin viikko ylimpänä. Nuolinäppäimet vaihtavat päivää ja viikkoa, Home ja End siirtävät viikon alkuun ja loppuun, Page Up ja Page Down jakson kerrallaan.";
@@ -27,22 +14,18 @@ const KEYS_HELP =
 /** "pe 27.11." */
 const shortDay = (iso: string) => `${longDate(iso).split(" ")[0]} ${fmtDate(iso)}`;
 
-/** The line under an event: whether a sent application has an answer, or the answer's send date. */
-function eventDetail(e: ActivityEvent) {
-  const a = e.app;
-  if (e.kind === "sent") {
-    const last = a.events.at(-1);
-    if (!last) return "Ei vastausta vielä";
-    return last.d ? `Vastaus kirjattu ${fmtDate(last.d)}` : "Vastaus kirjattu";
-  }
-  return `Hakemus lähetetty ${fmtDate(a.d)} · ${STATUS[e.stage!].label}`;
+/** The line under an application: whether it has an answer. */
+function answerText(a: Application) {
+  const last = a.events.at(-1);
+  if (!last) return "Ei vastausta vielä";
+  return last.d ? `Vastaus kirjattu ${fmtDate(last.d)}` : "Vastaus kirjattu";
 }
 
 /**
- * Hakuloki's activity calendar: one row per week (the newest on top), a square per day with the number of events,
- * and the week's sent applications against the goal. A day shows its events; an event opens the application's
- * card, and "Takaisin" returns to the same day. It shows every sent application (saved places are not applied
- * for yet, so they stay in Tänään); the log's search and filter only touch the list.
+ * Hakuloki's activity calendar: one row per week (the newest on top), a square per day with the number of
+ * applications sent, and the week's total against the goal. A day lists its applications; one opens its card, and
+ * "Takaisin" returns to the same day. It shows every sent application (saved places are not applied for yet, so
+ * they stay in Tänään); the log's search and filter only touch the list.
  */
 export function ActivityCalendar({
   all,
@@ -85,13 +68,8 @@ export function ActivityCalendar({
     el?.focus();
   });
 
-  const { events, undated } = useMemo(() => activityEvents(all), [all]);
-  const weeks = useMemo(
-    () => activityWeeks(events, all, today, goal, count, page),
-    [events, all, today, goal, count, page],
-  );
+  const weeks = useMemo(() => activityWeeks(all, today, goal, count, page), [all, today, goal, count, page]);
   const tabDay = focusDay(weeks, sel, today);
-  const dayEvents = eventsOn(events, sel);
   const card = cardId ? all.find((a) => a.id === cardId) : undefined;
 
   const select = (iso: string, focus = false) => {
@@ -130,11 +108,8 @@ export function ActivityCalendar({
 
   return (
     <div className="act" ref={rootRef}>
-      <section className="act-cal" aria-labelledby="actH">
+      <div className="act-cal">
         <div className="act-bar">
-          <h3 id="actH" className="sr">
-            Aktiivisuus viikoittain
-          </h3>
           <button
             type="button"
             className="btn sm act-nav"
@@ -171,14 +146,13 @@ export function ActivityCalendar({
           </div>
           <div role="group" aria-label={KEYS_HELP} onKeyDown={onKey}>
             {weeks.map((w) => {
-              const total = w.days.reduce((s, d) => s + d.total, 0);
               const selected = w.days.some((d) => d.iso === sel);
               return (
                 <div
                   key={w.key}
                   role="group"
                   className={`act-row${selected ? " sel" : ""}`}
-                  aria-label={`Viikko ${w.label.slice(4)}: ${eventsText(total)}, lähetetty ${w.sent} / ${goal}`}
+                  aria-label={`Viikko ${w.label.slice(4)}: lähetetty ${w.sent} / ${goal}`}
                 >
                   <span className="act-wk" aria-hidden="true">
                     <span className="pix">
@@ -195,7 +169,7 @@ export function ActivityCalendar({
                   </span>
                   {w.days.map((d) => {
                     const on = d.iso === sel;
-                    const label = [dayName(d.iso), eventsText(d.total), on && "valittu", d.isToday && "tänään"].filter(
+                    const label = [dayName(d.iso), appsText(d.total), on && "valittu", d.isToday && "tänään"].filter(
                       Boolean,
                     );
                     return (
@@ -233,7 +207,7 @@ export function ActivityCalendar({
         </div>
         <ul className="act-legend" aria-label="Selite">
           <li>
-            <i className="act-key" data-level="0" /> ei tapahtumia
+            <i className="act-key" data-level="0" /> ei hakemuksia
           </li>
           <li>
             <i className="act-key pix" data-level="1">
@@ -253,72 +227,47 @@ export function ActivityCalendar({
           <li>
             <i className="act-key today" data-level="0" /> tänään
           </li>
-          <li className="act-legend-note">
-            Luku = kaikki päivän tapahtumat. Palkki = lähetetyt hakemukset / viikkotavoite.
-          </li>
         </ul>
-        {undated > 0 && <p className="sub act-undated">{eventsText(undated)} ilman päivämäärää ei näy kalenterissa.</p>}
-      </section>
-      <div className="act-side">{cardView ?? <DayEvents day={sel} events={dayEvents} onOpen={openCard} />}</div>
+      </div>
+      <div className="act-side">{cardView ?? <DayApps day={sel} apps={sentOn(all, sel)} onOpen={openCard} />}</div>
     </div>
   );
 }
 
-function DayEvents({
-  day,
-  events,
-  onOpen,
-}: {
-  day: string;
-  events: ActivityEvent[];
-  onOpen: (a: Application) => void;
-}) {
+function DayApps({ day, apps, onOpen }: { day: string; apps: Application[]; onOpen: (a: Application) => void }) {
   return (
     <section className="act-day-list" aria-labelledby="actDayH">
       <div className="act-day-head">
         <h3 id="actDayH" className="pix">
           {longDate(day).toUpperCase()}
         </h3>
-        <span className={`act-count pix${events.length ? "" : " none"}`}>{eventsText(events.length)}</span>
+        <span className={`act-count pix${apps.length ? "" : " none"}`}>{appsText(apps.length)}</span>
       </div>
-      {events.length ? (
-        <>
-          <ol className="act-events">
-            {events.map((e, i) => (
-              <li key={`${e.kind}-${e.stage ?? ""}-${e.app.id}`}>
-                <button type="button" className="act-ev" onClick={() => onOpen(e.app)}>
-                  <span className="act-n pix">{i + 1}</span>
-                  <span className="act-ev-body">
-                    <span className="act-kind">
-                      <i className={`act-dot ${e.kind}`} />
-                      {KIND_NAME[e.kind]}
-                    </span>
-                    <span className="act-name">
-                      {e.app.role ? (
-                        <>
-                          <b>{e.app.role}</b> · {e.app.org}
-                        </>
-                      ) : (
-                        <b>{e.app.org}</b>
-                      )}
-                    </span>
-                    <span className="act-detail sub">{eventDetail(e)}</span>
+      {apps.length ? (
+        <ol className="act-events">
+          {apps.map((a, i) => (
+            <li key={a.id}>
+              <button type="button" className="act-ev" onClick={() => onOpen(a)}>
+                <span className="act-n pix">{i + 1}</span>
+                <span className="act-ev-body">
+                  <span className="act-name">
+                    {a.role ? (
+                      <>
+                        <b>{a.role}</b> · {a.org}
+                      </>
+                    ) : (
+                      <b>{a.org}</b>
+                    )}
                   </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <ul className="act-kinds" aria-label="Lajit">
-            {(["sent", "stage"] as ActivityKind[]).map((k) => (
-              <li key={k}>
-                <i className={`act-dot ${k}`} /> {KIND_SHORT[k]}
-              </li>
-            ))}
-          </ul>
-        </>
+                  <span className="act-detail sub">{answerText(a)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
       ) : (
         <div className="act-empty" role="status">
-          <p>Ei tapahtumia tältä päivältä</p>
+          <p>Ei lähetettyjä hakemuksia tältä päivältä</p>
           <p className="sub">Valitse päivä, jossa on merkintä, tai vaihda jaksoa.</p>
         </div>
       )}
