@@ -19,6 +19,31 @@ const SPRITES: Record<ShieldId, { palette: string[]; rows: string[] }> = {
     palette: ["#1b2b2d", "#3e7377", "#62a8a3", "#d8b655", "#f6dd95", "#9fd3c9"],
     rows: ["3.333.3", "3333333", "3122213", "3125213", "3224223", ".31213.", ".31213.", "..333..", "...3..."],
   },
+  // Polished oval mirror in a silver frame, a bright glint across the glass.
+  mirror: {
+    palette: ["#39424d", "#aeb9c4", "#7fb2d0", "#b9dff0", "#ffffff"],
+    rows: ["..000..", ".01110.", "0123310", "0133420", "0134320", "0143220", "0123210", ".01110.", "..000.."],
+  },
+  // Dark green wood with a light spruce on it.
+  spruce: {
+    palette: ["#8a5a32", "#2f5a3a", "#c8f169", "#8a5a32", "#4f8a4f"],
+    rows: ["0000000", "0442440", "0412140", "0122210", "0112110", "0222220", ".01310.", "..030..", "...0..."],
+  },
+  // Overlapping red dragon scales with a horned top.
+  scale: {
+    palette: ["#5c1d24", "#8f2f35", "#d1574a", "#f0a35e"],
+    rows: ["3.....3", "0300030", "0212120", "0121210", "0212120", "0121210", ".02120.", "..010..", "...0..."],
+  },
+  // Night sky with green and violet northern lights and a star.
+  aurora: {
+    palette: ["#7d8fc9", "#1a2148", "#5fe0a0", "#a77be0", "#ffffff"],
+    rows: [".00000.", "0111410", "0211120", "0321230", "0132310", "0113110", ".04110.", "..010..", "...0..."],
+  },
+  // Winged gold with a red gem in the middle.
+  golden: {
+    palette: ["#7a5312", "#d9a526", "#f8dc6a", "#d6364a", "#fff6c8"],
+    rows: ["0..0..0", "2002002", "0241120", "0213120", "0233310", "0113110", ".02110.", "..010..", "...0..."],
+  },
 };
 
 export function ShieldPixels({ id, x = 0, y = 0 }: { id: ShieldId; x?: number; y?: number }) {

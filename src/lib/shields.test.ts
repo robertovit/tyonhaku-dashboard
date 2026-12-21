@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ARCHIVED_BADGES, celebrationFor, celebrationWatch, COLLECTION_BADGES, gameState } from "./game";
 import { recordStatus, withoutStage } from "./history";
 import { normalize, toDoc, type Application, type ApplicationDoc, type Status } from "./model";
-import { equippedShield, newlyUnlockedShield } from "./shields";
+import { equippedShield, newlyUnlockedShield, nextShield } from "./shields";
 import { webStore } from "./web";
 
 const today = "2026-11-27";
@@ -25,13 +25,18 @@ describe("rejection shields", () => {
     [0, "dented", "Kolhiintunut kilpi"],
     [4, "patched", "Paikattu kilpi"],
     [9, "reinforced", "Vahvistettu kilpi"],
+    [19, "mirror", "Peilikilpi"],
+    [34, "spruce", "Havukilpi"],
+    [49, "scale", "Suomukilpi"],
+    [74, "aurora", "Revontulikilpi"],
+    [99, "golden", "Kultakilpi"],
   ])("after %i rejections the next one opens a shield, calmly and with the usual XP", (n, id, name) => {
     const { c } = rejectLast(apps(n));
     expect(c).toMatchObject({ title: `${name} avattu`, text: "+3 XP", confetti: 0, shield: { id } });
   });
 
   it("opens nothing between the milestones", () => {
-    for (const n of [1, 3, 5, 8, 10, 20]) {
+    for (const n of [1, 3, 5, 8, 10, 18, 20, 35, 50, 75, 100]) {
       const { c } = rejectLast(apps(n));
       expect(c?.shield, `rejection ${n + 1}`).toBeUndefined();
       expect(c).toMatchObject({ title: "+3 XP", confetti: 0 });
@@ -75,6 +80,13 @@ describe("rejection shields", () => {
     const fixed = normalize(list[0].id, { ...toDoc(list[0]), ...withoutStage(list[0], "no") }, today);
     expect(g([fixed]).no).toBe(0);
     expect(equippedShield("dented", g([fixed]).no)).toBeUndefined();
+  });
+
+  it("names the next shield to reach until all are earned", () => {
+    expect(nextShield(0)?.id).toBe("dented");
+    expect(nextShield(10)?.id).toBe("mirror");
+    expect(nextShield(99)?.id).toBe("golden");
+    expect(nextShield(100)).toBeUndefined();
   });
 
   it("wears only earned, known shields; earlier ones stay wearable", () => {
