@@ -10,7 +10,7 @@ import {
   type GameState,
 } from "../lib/game";
 import { POST_ITEMS, sentText, type PostItem, type PostItemId } from "../lib/post";
-import { rejectionsText, SHIELDS, type Shield, type ShieldId } from "../lib/shields";
+import { nextShield, rejectionsText, SHIELDS, type Shield, type ShieldId } from "../lib/shields";
 import { Avatar } from "./Avatar";
 import { PixelIcon } from "./Pixels";
 import { PostIcon } from "./Post";
@@ -51,13 +51,18 @@ export function GearView({
   onPost: (id: PostItemId | null) => void;
 }) {
   const L = game.level.n;
+  const next = nextShield(game.no);
   const { milestone, total, done } = milestoneProgress(game.total);
   return (
     <>
       <Armory
         slot="shield"
         title="Kilvet"
-        sub={`${rejectionsText(game.no)} kirjattu · kilvet eivät anna XP:tä`}
+        sub={
+          next
+            ? `Seuraavaksi ${next.name} · ${game.no} / ${rejectionsText(next.required)}`
+            : `Kaikki ansaittu · ${rejectionsText(game.no)} kirjattu`
+        }
         items={SHIELDS}
         count={game.no}
         worn={shield}
@@ -66,10 +71,15 @@ export function GearView({
         art={(id) => <ShieldIcon id={id} />}
         avatar={(id) => <Avatar level={L} shield={id} post={post?.id} />}
         noun="kilpeä"
-        need={(n) => `${n} kirjattua hylkäystä`}
-        earnedAs={(it) => `Ansaittu · ${rejectionsText(it.required)}`}
+        need={rejectionsText}
+        earnedAs={() => "Ansaittu"}
         opensWhen={(it) => `${it.required} hylkäystä on kirjattu`}
         level={L}
+        meter={
+          next && (
+            <SlotMeter label={`Seuraava kilpi: ${rejectionsText(next.required)}`} have={game.no} need={next.required} />
+          )
+        }
       />
       <Armory
         slot="post"
@@ -93,21 +103,32 @@ export function GearView({
         level={L}
         meter={
           !done && (
-            <div
-              className="meter ms-meter"
-              role="progressbar"
-              aria-label={`Seuraava postiesine: ${milestone.required} hakemusta`}
-              aria-valuemin={0}
-              aria-valuemax={milestone.required}
-              aria-valuenow={total}
-            >
-              <i style={{ width: `${Math.min(100, (total / milestone.required) * 100)}%` }} />
-            </div>
+            <SlotMeter
+              label={`Seuraava postiesine: ${sentText(milestone.required)}`}
+              have={total}
+              need={milestone.required}
+            />
           )
         }
       />
       <BadgesPanel game={game} weeks={weeks} today={today} fresh={fresh} />
     </>
+  );
+}
+
+/** How far along the slot's next item is. */
+function SlotMeter({ label, have, need }: { label: string; have: number; need: number }) {
+  return (
+    <div
+      className="meter ms-meter"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={need}
+      aria-valuenow={have}
+    >
+      <i style={{ width: `${Math.min(100, (have / need) * 100)}%` }} />
+    </div>
   );
 }
 
@@ -247,7 +268,7 @@ function Armory<T extends Item>({
                   />
                   <span className={slot === "shield" ? "shield-art" : "shield-art ms-art"}>
                     {art(s.id)}
-                    {slot === "post" && <span className="ms-goal pix">{s.required}</span>}
+                    <span className="ms-goal pix">{s.required}</span>
                   </span>
                   <span className="name">{s.name}</span>
                   <span className="state">

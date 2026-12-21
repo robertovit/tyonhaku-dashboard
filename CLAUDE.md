@@ -207,8 +207,8 @@ Rewards effort, not outcomes (a handled rejection also gives XP). Tests in `src/
 known values of the fixture (380 XP, level 3, 11 badges, 3 follow-ups); `badges.test.ts` covers weeks, the turn
 of the year and Oma tahti; update them deliberately when rules change.
 
-Shields (`lib/shields.ts`): 1, 5 and 10 rejections (`GameState.no`, each application once, a rejection after an
-interview too) open three shields that give no XP. There is no separate "closed without an answer" status yet, so a
+Shields (`lib/shields.ts`): 1, 5, 10, 20, 35, 50, 75 and 100 rejections (`GameState.no`, each application once, a rejection after an
+interview too) open eight shields that give no XP; `nextShield` gives the panel its subtitle and progress meter. There is no separate "closed without an answer" status yet, so a
 search closed by hand as "Ei valittu" counts as well. The worn shield and post item are per-browser choices (`hooks/useGear.ts`,
 localStorage `tyonhaku:shield:<mode>` and `tyonhaku:post:<mode>`, storing the item's stable id, never its name);
 sprites in `components/Shield.tsx` and `components/Post.tsx` are on the avatar's pixel grid.
