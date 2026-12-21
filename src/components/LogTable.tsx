@@ -34,7 +34,7 @@ interface Saved {
 }
 
 /**
- * Hakuloki: the same rows, order and filter as cards on a phone and as a table on wider screens. "Päivitä tila"
+ * The Hakuloki view: the activity calendar, then the log. The log has the same rows, order and filter as cards on a phone and as a table on wider screens. "Päivitä tila"
  * opens the short status dialog; after a save the list says what was saved and where focus went.
  */
 export function LogTable({
@@ -118,224 +118,231 @@ export function LogTable({
   };
 
   return (
-    <section className="frame" aria-labelledby="logH">
-      <div className="ph">
-        <h2 id="logH">Hakuloki</h2>
-        <span className="sub">{appsText(rows.length)}, uusin ensin</span>
-        <span className="end pix sub">
-          KERÄTTY XP <span className="accent">{xp}</span>
-        </span>
-      </div>
-      {onCsv && (
-        <div className="log-tools">
-          <button type="button" className="btn sm" onClick={onCsv.run}>
-            {onCsv.label}
-          </button>
-          {filter !== "all" && <span className="sub">Lataus sisältää kaikki, ei vain suodatettuja.</span>}
+    <>
+      <section className="frame" aria-labelledby="actH">
+        <div className="ph">
+          <h2 id="actH">Viikkokalenteri</h2>
         </div>
-      )}
-      <div className="log-search">
-        <input
-          type="search"
-          id="log-q"
-          aria-label="Hae työnantajaa tai tehtävää"
-          placeholder="Hae työnantajaa tai tehtävää"
-          enterKeyHint="search"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setSaved(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && query) {
-              e.preventDefault();
-              setQuery("");
-            } else if (e.key === "Enter") e.currentTarget.blur(); // closes the phone keyboard
-          }}
+        <ActivityCalendar
+          all={apps}
+          today={today}
+          goal={goal}
+          canWrite={canWrite}
+          onStatus={(a) => void onStatus(a)}
+          onEdit={onEdit}
         />
-      </div>
-      <div className="filters" role="group" aria-label="Suodata tilan mukaan">
-        {(["all", ...present] as Filter[]).map((k) => (
-          <button type="button" key={k} className="chip" aria-pressed={filter === k} onClick={() => choose(k)}>
-            {k !== "all" && <i className="dot" style={{ background: STATUS[k].color }} />}
-            {k === "all" ? "Kaikki" : STATUS[k].label} <b>{k === "all" ? hits.length : counts[k]}</b>
-          </button>
-        ))}
-      </div>
-      <ActivityCalendar
-        all={apps}
-        today={today}
-        goal={goal}
-        canWrite={canWrite}
-        onStatus={(a) => void onStatus(a)}
-        onEdit={onEdit}
-      />
-      <p className="saved-note" ref={noteRef} tabIndex={-1} role="status" hidden={!saved}>
-        {saved && (
-          <>
-            <PixelIcon name="check" />
-            <span>{saved.text}</span>
-            {saved.gone && (
-              <button type="button" className="linkbtn" onClick={showSaved}>
-                Näytä kaikki
-              </button>
-            )}
-          </>
-        )}
-      </p>
-      {searching && !rows.length && (
-        <div className="log-empty" role="status">
-          <p>
-            Ei osumia haulle ”{query.trim()}”{filter !== "all" ? ` tilassa ${STATUS[filter as Status].label}` : ""}.
-          </p>
-          <div className="log-empty-actions">
-            <button
-              type="button"
-              className="btn sm"
-              onClick={() => {
-                setQuery("");
-                document.getElementById("log-q")?.focus();
-              }}
-            >
-              Tyhjennä haku
-            </button>
-            {filter !== "all" && hits.length > 0 && (
-              <button type="button" className="btn sm" onClick={() => choose("all")}>
-                Hae kaikista tiloista
-              </button>
-            )}
-          </div>
+      </section>
+      <section className="frame" aria-labelledby="logH">
+        <div className="ph">
+          <h2 id="logH">Hakuloki</h2>
+          <span className="sub">{appsText(rows.length)}, uusin ensin</span>
+          <span className="end pix sub">
+            KERÄTTY XP <span className="accent">{xp}</span>
+          </span>
         </div>
-      )}
-      <div ref={listRef}>
-        {phone ? (
-          <ul className="log-cards">
-            {shown.map((a) => (
-              <LogCard
-                key={a.id}
-                app={a}
-                today={today}
-                canWrite={canWrite}
-                saved={a.id === highlight}
-                onStatus={() => void statusFor(a)}
-                onEdit={() => onEdit(a)}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Haettu</th>
-                  <th>Työnantaja ja tehtävä</th>
-                  <th>Haku päättyi</th>
-                  <th>Tila</th>
-                  <th className="num">Hakijoita</th>
-                  <th className="num">XP</th>
-                  <th>
-                    <span className="sr">Toiminnot</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((a) => {
-                  const days = waitDays(a, today);
-                  const hi = hadInterview(a);
-                  return (
-                    <tr key={a.id} className={a.id === highlight ? "just-saved" : undefined}>
-                      <td className="pixcell">{fmtDate(a.d)}</td>
-                      <td>
-                        <span className="org">{a.org}</span>
-                        {a.role && ` · ${a.role}`}{" "}
-                        {a.url && (
-                          <a href={a.url} target="_blank" rel="noopener">
-                            ilmoitus ↗
-                          </a>
-                        )}
-                        {a.links.map((l, i) => (
-                          <span key={l}>
-                            {" · "}
-                            <a href={l} target="_blank" rel="noopener">
-                              {i + 2}. linkki ↗
-                            </a>
-                          </span>
-                        ))}
-                        {a.note && <span className={`detail${hi ? " hi" : ""}`}>{hi ? `★ ${a.note}` : a.note}</span>}
-                        {(a.events.length > 0 || !!a.asked) && (
-                          <details className="hist">
-                            <summary>
-                              <PixelIcon name="right" />
-                              <PixelIcon name="down" />
-                              Tapahtumat
-                            </summary>
-                            <Timeline app={a} rail />
-                          </details>
-                        )}
-                      </td>
-                      <td className="dim">
-                        {a.end ? (
-                          <span className="when-chip deadline none">
-                            <PixelIcon name="calendar" />
-                            {a.end}
-                          </span>
-                        ) : (
-                          "–"
-                        )}
-                      </td>
-                      <td>
-                        <span className="state">
-                          <i className="dot" style={{ background: STATUS[a.status].color }} />
-                          {STATUS[a.status].label}
-                        </span>
-                        {days >= FOLLOWUP_DAYS && (
-                          <span className="when-chip wait">
-                            <PixelIcon name="clock" />
-                            {waitLabel(days)}
-                          </span>
-                        )}
-                        <InterviewChip app={a} today={today} />
-                      </td>
-                      <td className="num pixcell">{applicants(a) || "–"}</td>
-                      <td className="num pixcell xp">+{xpForApp(a)}</td>
-                      <td className="num">
-                        {canWrite && (
-                          <span className="row-actions">
-                            <button
-                              type="button"
-                              className="btn sm lime"
-                              data-status={a.id}
-                              aria-label={`Päivitä tila: ${a.org} ${a.role}`}
-                              onClick={() => void statusFor(a)}
-                            >
-                              Päivitä tila
-                            </button>
-                            <button
-                              type="button"
-                              className="btn sm"
-                              aria-label={`Muokkaa: ${a.org} ${a.role}`}
-                              onClick={() => onEdit(a)}
-                            >
-                              Muokkaa
-                            </button>
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <div className="log-search">
+          <input
+            type="search"
+            id="log-q"
+            aria-label="Hae työnantajaa tai tehtävää"
+            placeholder="Hae työnantajaa tai tehtävää"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSaved(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                setQuery("");
+              } else if (e.key === "Enter") e.currentTarget.blur(); // closes the phone keyboard
+            }}
+          />
+        </div>
+        <div className="filters" role="group" aria-label="Suodata tilan mukaan">
+          {(["all", ...present] as Filter[]).map((k) => (
+            <button type="button" key={k} className="chip" aria-pressed={filter === k} onClick={() => choose(k)}>
+              {k !== "all" && <i className="dot" style={{ background: STATUS[k].color }} />}
+              {k === "all" ? "Kaikki" : STATUS[k].label} <b>{k === "all" ? hits.length : counts[k]}</b>
+            </button>
+          ))}
+        </div>
+        <p className="saved-note" ref={noteRef} tabIndex={-1} role="status" hidden={!saved}>
+          {saved && (
+            <>
+              <PixelIcon name="check" />
+              <span>{saved.text}</span>
+              {saved.gone && (
+                <button type="button" className="linkbtn" onClick={showSaved}>
+                  Näytä kaikki
+                </button>
+              )}
+            </>
+          )}
+        </p>
+        {searching && !rows.length && (
+          <div className="log-empty" role="status">
+            <p>
+              Ei osumia haulle ”{query.trim()}”{filter !== "all" ? ` tilassa ${STATUS[filter as Status].label}` : ""}.
+            </p>
+            <div className="log-empty-actions">
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  setQuery("");
+                  document.getElementById("log-q")?.focus();
+                }}
+              >
+                Tyhjennä haku
+              </button>
+              {filter !== "all" && hits.length > 0 && (
+                <button type="button" className="btn sm" onClick={() => choose("all")}>
+                  Hae kaikista tiloista
+                </button>
+              )}
+            </div>
           </div>
         )}
-      </div>
-      {!searching && rows.length > FIRST_ROWS && (
-        <button type="button" className="btn more" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki ${rows.length}`}
-        </button>
-      )}
-    </section>
+        <div ref={listRef}>
+          {phone ? (
+            <ul className="log-cards">
+              {shown.map((a) => (
+                <LogCard
+                  key={a.id}
+                  app={a}
+                  today={today}
+                  canWrite={canWrite}
+                  saved={a.id === highlight}
+                  onStatus={() => void statusFor(a)}
+                  onEdit={() => onEdit(a)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Haettu</th>
+                    <th>Työnantaja ja tehtävä</th>
+                    <th>Haku päättyi</th>
+                    <th>Tila</th>
+                    <th className="num">Hakijoita</th>
+                    <th className="num">XP</th>
+                    <th>
+                      <span className="sr">Toiminnot</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((a) => {
+                    const days = waitDays(a, today);
+                    const hi = hadInterview(a);
+                    return (
+                      <tr key={a.id} className={a.id === highlight ? "just-saved" : undefined}>
+                        <td className="pixcell">{fmtDate(a.d)}</td>
+                        <td>
+                          <span className="org">{a.org}</span>
+                          {a.role && ` · ${a.role}`}{" "}
+                          {a.url && (
+                            <a href={a.url} target="_blank" rel="noopener">
+                              ilmoitus ↗
+                            </a>
+                          )}
+                          {a.links.map((l, i) => (
+                            <span key={l}>
+                              {" · "}
+                              <a href={l} target="_blank" rel="noopener">
+                                {i + 2}. linkki ↗
+                              </a>
+                            </span>
+                          ))}
+                          {a.note && <span className={`detail${hi ? " hi" : ""}`}>{hi ? `★ ${a.note}` : a.note}</span>}
+                          {(a.events.length > 0 || !!a.asked) && (
+                            <details className="hist">
+                              <summary>
+                                <PixelIcon name="right" />
+                                <PixelIcon name="down" />
+                                Tapahtumat
+                              </summary>
+                              <Timeline app={a} rail />
+                            </details>
+                          )}
+                        </td>
+                        <td className="dim">
+                          {a.end ? (
+                            <span className="when-chip deadline none">
+                              <PixelIcon name="calendar" />
+                              {a.end}
+                            </span>
+                          ) : (
+                            "–"
+                          )}
+                        </td>
+                        <td>
+                          <span className="state">
+                            <i className="dot" style={{ background: STATUS[a.status].color }} />
+                            {STATUS[a.status].label}
+                          </span>
+                          {days >= FOLLOWUP_DAYS && (
+                            <span className="when-chip wait">
+                              <PixelIcon name="clock" />
+                              {waitLabel(days)}
+                            </span>
+                          )}
+                          <InterviewChip app={a} today={today} />
+                        </td>
+                        <td className="num pixcell">{applicants(a) || "–"}</td>
+                        <td className="num pixcell xp">+{xpForApp(a)}</td>
+                        <td className="num">
+                          {canWrite && (
+                            <span className="row-actions">
+                              <button
+                                type="button"
+                                className="btn sm lime"
+                                data-status={a.id}
+                                aria-label={`Päivitä tila: ${a.org} ${a.role}`}
+                                onClick={() => void statusFor(a)}
+                              >
+                                Päivitä tila
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sm"
+                                aria-label={`Muokkaa: ${a.org} ${a.role}`}
+                                onClick={() => onEdit(a)}
+                              >
+                                Muokkaa
+                              </button>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        {!searching && rows.length > FIRST_ROWS && (
+          <button type="button" className="btn more" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki ${rows.length}`}
+          </button>
+        )}
+        {onCsv && (
+          <div className="log-tools">
+            <button type="button" className="btn sm" onClick={onCsv.run}>
+              {onCsv.label}
+            </button>
+            {filter !== "all" && <span className="sub">Lataus sisältää kaikki, ei vain suodatettuja.</span>}
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 

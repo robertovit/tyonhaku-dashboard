@@ -11,7 +11,7 @@ Kuvakaappauksen ja demon hakemukset ovat keksittyä esimerkkidataa. Omat hakemuk
 ## Mitä se tekee
 
 - **Tänään-näkymä:** hahmokortti (taso, XP ja viikkotavoite), tulevat haastattelut, tallennetut paikat määräajan mukaan ja haut, joista ei ole kuulunut mitään yli kolmeen viikkoon.
-- **Hakuloki:** kaikki hakemukset suodatettavina, tilan päivitys aikajanoineen, aktiivisuuskalenteri ja CSV-lataus.
+- **Hakuloki:** kaikki hakemukset suodatettavina, tilan päivitys aikajanoineen, viikkokalenteri lähetetyistä hakemuksista ja CSV-lataus.
 - **Tilastot:** hakemukset viikoittain tavoiterajan kanssa, suppilo hausta tarjoukseen, tehtävätyypit, työnantajat ja hakijamäärät (visx).
 - **Varusteet ja merkit:** hylkäyksistä avautuvat kilvet, hakemusmääristä avautuvat postiesineet ja merkit, joiden edistyminen näkyy.
 - **Puhelimessa:** asennettava PWA. Androidissa ilmoituksen voi jakaa suoraan LinkedInistä tai selaimesta, ja lomake täyttyy valmiiksi.

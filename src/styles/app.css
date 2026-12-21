@@ -1079,7 +1079,7 @@ h2[tabindex="-1"]:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  margin: -4px 0 14px;
+  margin-top: 16px;
   font-size: 14px;
 }
 
@@ -3038,7 +3038,6 @@ td .when-chip {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 16px;
   padding: 12px;
   background: var(--inset);
   border: 2px solid var(--line);
@@ -3189,8 +3188,7 @@ td .when-chip {
 .act-goal.met .act-meter b {
   background: var(--accent);
 }
-.act-legend,
-.act-kinds {
+.act-legend {
   list-style: none;
   margin: 10px 0 0;
   padding: 0;
@@ -3200,14 +3198,10 @@ td .when-chip {
   font-size: 13px;
   color: var(--muted);
 }
-.act-legend li,
-.act-kinds li {
+.act-legend li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.act-legend .act-legend-note {
-  flex-basis: 100%;
 }
 .act-key {
   display: inline-grid;
@@ -3222,10 +3216,6 @@ td .when-chip {
 .act-key.sel,
 .act-key.today {
   outline-offset: 0;
-}
-.act-undated {
-  margin: 8px 0 0;
-  font-size: 13px;
 }
 .act-day-head {
   display: flex;
@@ -3283,31 +3273,11 @@ td .when-chip {
   gap: 2px;
   min-width: 0;
 }
-.act-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
 .act-name {
   overflow-wrap: anywhere;
 }
 .act-detail {
   font-size: 13px;
-}
-.act-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-  flex: 0 0 auto;
-}
-.act-dot.sent {
-  background: var(--st-wait);
-}
-.act-dot.stage {
-  background: var(--st-int);
 }
 .act-empty p {
   margin: 0 0 4px;

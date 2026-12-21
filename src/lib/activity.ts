@@ -1,51 +1,20 @@
-// The Hakuloki activity calendar: what happened on each day, derived from the applications (nothing is stored).
+// The Hakuloki activity calendar: the applications sent on each day, derived from their send dates (nothing is stored).
 import { addDays, dayDiff, finDate, fmtDate, weekday, weekKey, weekLabel, weekStart } from "./dates";
 import { fold } from "./search";
-import type { Application, Stage } from "./model";
+import type { Application } from "./model";
 
-export type ActivityKind = "sent" | "stage";
-export interface ActivityEvent {
-  /** YYYY-MM-DD */
-  d: string;
-  kind: ActivityKind;
-  /** The stage reached, when `kind` is "stage". */
-  stage?: Stage;
-  app: Application;
-}
-
-/**
- * Every dated event: a sent application on its send date and each stage reached on its own day. Saved places
- * (`todo`) are not applications yet and are left out. Stages without a day (old data) are counted in `undated`.
- */
-export function activityEvents(all: Application[]): { events: ActivityEvent[]; undated: number } {
-  const events: ActivityEvent[] = [];
-  let undated = 0;
-  for (const app of all) {
-    if (app.status === "todo") continue;
-    events.push({ d: app.d, kind: "sent", app });
-    for (const e of app.events) {
-      if (e.d) events.push({ d: e.d, kind: "stage", stage: e.status, app });
-      else undated++;
-    }
-  }
-  return { events, undated };
-}
-
-const KIND_ORDER: Record<ActivityKind, number> = { sent: 0, stage: 1 };
 const byName = (x: string, y: string) => fold(x).localeCompare(fold(y), "fi");
 
-/** The day's events: sent applications, then answers; by employer, then role, within each. */
-export function eventsOn(events: ActivityEvent[], day: string): ActivityEvent[] {
-  return events
-    .filter((e) => e.d === day)
-    .sort(
-      (x, y) =>
-        KIND_ORDER[x.kind] - KIND_ORDER[y.kind] || byName(x.app.org, y.app.org) || byName(x.app.role, y.app.role),
-    );
+/** The applications sent on `day`, by employer, then role. Saved places (`todo`) are not sent yet. */
+export function sentOn(apps: Application[], day: string): Application[] {
+  return apps
+    .filter((a) => a.status !== "todo" && a.d === day)
+    .sort((x, y) => byName(x.org, y.org) || byName(x.role, y.role));
 }
 
 export interface ActivityDay {
   iso: string;
+  /** Applications sent on the day. */
   total: number;
   future: boolean;
   isToday: boolean;
@@ -65,7 +34,6 @@ export interface ActivityWeek {
 
 /** `count` weeks, the newest first. Page 0 ends with this week; page 1 is the `count` weeks before it, and so on. */
 export function activityWeeks(
-  events: ActivityEvent[],
   apps: Application[],
   today: string,
   goal: number,
@@ -73,25 +41,22 @@ export function activityWeeks(
   page: number,
 ): ActivityWeek[] {
   const perDay = new Map<string, number>();
-  events.forEach((e) => perDay.set(e.d, (perDay.get(e.d) ?? 0) + 1));
-  const sentPerWeek = new Map<string, number>();
   apps.forEach((a) => {
-    if (a.status === "todo") return;
-    const k = weekKey(a.d);
-    sentPerWeek.set(k, (sentPerWeek.get(k) ?? 0) + 1);
+    if (a.status !== "todo") perDay.set(a.d, (perDay.get(a.d) ?? 0) + 1);
   });
   const now = weekKey(today);
   const top = addDays(now, -7 * count * page);
   return Array.from({ length: count }, (_, i) => {
     const key = addDays(top, -7 * i);
-    const sent = sentPerWeek.get(key) ?? 0;
+    const days = Array.from({ length: 7 }, (_, j) => {
+      const iso = addDays(key, j);
+      return { iso, total: perDay.get(iso) ?? 0, future: iso > today, isToday: iso === today };
+    });
+    const sent = days.reduce((n, d) => n + d.total, 0);
     return {
       key,
       label: weekLabel(key, today),
-      days: Array.from({ length: 7 }, (_, j) => {
-        const iso = addDays(key, j);
-        return { iso, total: perDay.get(iso) ?? 0, future: iso > today, isToday: iso === today };
-      }),
+      days,
       sent,
       met: sent >= goal,
       isNow: key === now,
@@ -152,5 +117,3 @@ export function moveDay(sel: string, key: string, today: string, count: number):
 const DAY_NAMES = ["maanantai", "tiistai", "keskiviikko", "torstai", "perjantai", "lauantai", "sunnuntai"];
 /** "perjantai 27.11.2026" */
 export const dayName = (iso: string) => `${DAY_NAMES[weekday(iso)]} ${finDate(iso)}`;
-/** "1 tapahtuma" / "3 tapahtumaa" */
-export const eventsText = (n: number) => `${n} ${n === 1 ? "tapahtuma" : "tapahtumaa"}`;
