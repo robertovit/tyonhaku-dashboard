@@ -10,11 +10,13 @@ import {
   type GameState,
 } from "../lib/game";
 import { LANTERNS, nextLantern, quietText, type Lantern, type LanternId } from "../lib/lanterns";
+import { daysText, nextPetStep, petStage, PETS, type Pet, type PetId } from "../lib/pets";
 import { POST_ITEMS, sentText, type PostItem, type PostItemId } from "../lib/post";
 import { monthsText, nextScene, SCENES, type Scene, type SceneId } from "../lib/scenes";
 import { nextShield, rejectionsText, SHIELDS, type Shield, type ShieldId } from "../lib/shields";
 import { Avatar } from "./Avatar";
 import { LanternIcon } from "./Lantern";
+import { PetNow, PetSprite } from "./Pet";
 import { PixelIcon } from "./Pixels";
 import { PostIcon } from "./Post";
 import { SceneIcon } from "./Scene";
@@ -25,9 +27,9 @@ const earnedText = (week: string | undefined, today: string) =>
   !week ? "Ansaittu" : week === weekKey(today) ? "Ansaittu tällä viikolla" : `Ansaittu ${weekLabel(week, today)}`;
 
 /**
- * Varusteet: four gear slots that work the same way, the shields (from recorded rejections), the post series
+ * Varusteet: five gear slots that work the same way, the shields (from recorded rejections), the post series
  * (from sent applications), the lanterns (from applications left without an answer) and the backgrounds (from months
- * with a sent application). Pick an item to preview it on the character, confirm with the button on its card; a
+ * with a sent application), and the pet (from active days, growing in stages). Pick an item to preview it on the character, confirm with the button on its card; a
  * locked one can be previewed too and shows how far it is. Then the other effort badges and, folded away, the
  * earlier badges.
  */
@@ -38,16 +40,19 @@ export function GearView({
   freshPost,
   freshLantern,
   freshScene,
+  freshPet,
   weeks,
   today,
   shield,
   post,
   lantern,
   scene,
+  pet,
   onShield,
   onPost,
   onLantern,
   onScene,
+  onPet,
 }: {
   game: GameState;
   fresh: string[];
@@ -55,6 +60,7 @@ export function GearView({
   freshPost: PostItemId | undefined;
   freshLantern: LanternId | undefined;
   freshScene: SceneId | undefined;
+  freshPet: PetId | undefined;
   /** The week (its Monday) each earned badge was reached, from badgeWeeks(). */
   weeks: Record<string, string>;
   today: string;
@@ -62,15 +68,20 @@ export function GearView({
   post: PostItem | undefined;
   lantern: Lantern | undefined;
   scene: Scene | undefined;
+  pet: Pet | undefined;
   onShield: (id: ShieldId | null) => void;
   onPost: (id: PostItemId | null) => void;
   onLantern: (id: LanternId | null) => void;
   onScene: (id: SceneId | null) => void;
+  onPet: (id: PetId | null) => void;
 }) {
   const L = game.level.n;
   const next = nextShield(game.no);
   const nextLight = nextLantern(game.quiet);
   const nextBack = nextScene(game.activeMonths);
+  const nextPet = nextPetStep(game.activeDays);
+  const petOf = (id: PetId) => PETS.find((p) => p.id === id)!;
+  const stageOf = (p: Pet) => petStage(p, game.activeDays);
   const { milestone, total, done } = milestoneProgress(game.total);
   return (
     <>
@@ -182,6 +193,40 @@ export function GearView({
           )
         }
       />
+      <Armory
+        slot="pet"
+        title="Lemmikki"
+        sub={
+          nextPet
+            ? `Seuraavaksi ${nextPet.stage.goal} · ${game.activeDays} / ${daysText(nextPet.stage.at)}`
+            : `Kaikki täysikasvuisia · ${daysText(game.activeDays)}`
+        }
+        items={PETS}
+        count={game.activeDays}
+        worn={pet}
+        fresh={freshPet}
+        onEquip={onPet}
+        art={(id) => <PetSprite id={id} stage={Math.max(0, stageOf(petOf(id)))} />}
+        avatar={(id) =>
+          id && (
+            <span className={stageOf(petOf(id)) < 0 ? "pet-unknown" : undefined}>
+              <PetNow pet={petOf(id)} days={game.activeDays} lastDay={game.lastActive} today={today} />
+            </span>
+          )
+        }
+        need={daysText}
+        earnedAs={(p) => p.stages[stageOf(p)].name}
+        level={L}
+        meter={
+          nextPet && (
+            <SlotMeter
+              label={`Seuraavaksi ${nextPet.stage.goal}: ${daysText(nextPet.stage.at)}`}
+              have={game.activeDays}
+              need={nextPet.stage.at}
+            />
+          )
+        }
+      />
       <BadgesPanel game={game} weeks={weeks} today={today} fresh={fresh} />
     </>
   );
@@ -224,8 +269,10 @@ function useSlidingButton(pickedId: string, on: boolean) {
     const place = () => {
       const card = g.querySelector<HTMLElement>(".shield-card:has(input:checked)");
       if (!card) return;
-      b.style.width = `${card.offsetWidth - 12}px`;
-      b.style.transform = `translate(${card.offsetLeft + 6}px, ${card.offsetTop + card.offsetHeight - 45}px)`;
+      // a card across the whole row (the last pet on a phone) keeps the button in its middle
+      const w = Math.min(card.offsetWidth - 12, 240);
+      b.style.width = `${w}px`;
+      b.style.transform = `translate(${card.offsetLeft + (card.offsetWidth - w) / 2}px, ${card.offsetTop + card.offsetHeight - 45}px)`;
     };
     // where it is now, also in the middle of a slide
     const from = getComputedStyle(b).transform;
@@ -267,7 +314,7 @@ function Armory<T extends Item>({
   level,
   meter,
 }: {
-  slot: "shield" | "post" | "lantern" | "scene";
+  slot: "shield" | "post" | "lantern" | "scene" | "pet";
   title: string;
   sub: string;
   items: readonly T[];
@@ -291,7 +338,8 @@ function Armory<T extends Item>({
   const open = count >= preview.required;
   const isWorn = worn?.id === preview.id;
   const h = `${slot}H`;
-  const bare = takenOff && !worn;
+  // a pet is not worn: its preview is the pet itself, also when it is not with the character
+  const bare = takenOff && !worn && slot !== "pet";
   const { grid, button } = useSlidingButton(previewId, open);
   return (
     <section className="frame" aria-labelledby={h}>
@@ -306,11 +354,18 @@ function Armory<T extends Item>({
         <div
           className="av-box"
           role="img"
-          aria-label={`Esikatselu: hahmo tasolla ${level}, ${avatarItem(level)}${bare ? "" : `, ${preview.name.toLowerCase()}`}`}
+          aria-label={
+            slot === "pet"
+              ? `Esikatselu: ${preview.name.toLowerCase()}${open ? `, ${earnedAs(preview).toLowerCase()}` : ", ei vielä löytynyt"}`
+              : `Esikatselu: hahmo tasolla ${level}, ${avatarItem(level)}${bare ? "" : `, ${preview.name.toLowerCase()}`}`
+          }
         >
           {avatar(bare ? undefined : preview.id)}
         </div>
-        <fieldset ref={grid} className={`shield-cards${slot === "shield" ? "" : " wide-cards"}`}>
+        <fieldset
+          ref={grid}
+          className={`shield-cards${slot === "shield" ? "" : " wide-cards"}${slot === "pet" ? " pet-cards" : ""}`}
+        >
           <legend className="sr">Valitse esikatseltava: {title.toLowerCase()}</legend>
           {items.map((s) => {
             const itemOpen = count >= s.required;

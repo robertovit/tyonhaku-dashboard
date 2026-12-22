@@ -9,6 +9,7 @@ export const DEFAULT_GOAL = 5;
 export function useBackend() {
   const [backend, setBackend] = useState<Backend | null>(null);
   const [apps, setApps] = useState<Application[] | null>(null);
+  const [keptDays, setKeptDays] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [error, setError] = useState("");
@@ -25,8 +26,9 @@ export function useBackend() {
     const store = backend?.store;
     if (!store) return;
     return store.subscribe({
-      onApps: (list, isPending) => {
+      onApps: (list, isPending, days) => {
         setApps(list);
+        setKeptDays(days);
         setPending(isPending);
         setError("");
       },
@@ -35,5 +37,5 @@ export function useBackend() {
     });
   }, [backend]);
 
-  return { backend, apps, pending, goal, error };
+  return { backend, apps, keptDays, pending, goal, error };
 }

@@ -3,6 +3,7 @@
 import type { Backup } from "./backup";
 import { todayIso } from "./dates";
 import { normalize, type ApplicationDoc } from "./model";
+import { daysOf } from "./pets";
 import {
   DUPLICATE_MSG,
   DuplicateAdError,
@@ -56,6 +57,7 @@ async function call<T>(f: Fetch, path: string, init?: RequestInit): Promise<T> {
 export function webStore(f: Fetch = (...a) => fetch(...a)): ApplicationStore & { restore(b: Backup): Promise<void> } {
   const docs = new Map<string, ApplicationDoc>();
   const listeners = new Set<StoreListener>();
+  let days = new Set<string>(); // kept active days, as the server keeps them
   let pending = 0;
   let goal: number | null = null;
   let loaded = false;
@@ -64,7 +66,7 @@ export function webStore(f: Fetch = (...a) => fetch(...a)): ApplicationStore & {
     if (!loaded) return;
     const today = todayIso();
     const list = [...docs].map(([id, d]) => normalize(id, { ...d }, today));
-    listeners.forEach((l) => l.onApps(list, pending > 0));
+    listeners.forEach((l) => l.onApps(list, pending > 0, [...days]));
   };
   const fail = (e: unknown) => {
     const msg = e instanceof UserFacingError ? e.message : "Hakemuksia ei voitu ladata.";
@@ -73,13 +75,14 @@ export function webStore(f: Fetch = (...a) => fetch(...a)): ApplicationStore & {
   const load = async () => {
     if (pending) return; // a write is on its way; its own result updates the list
     try {
-      const [{ items }, g] = await Promise.all([
-        call<{ items: { id: string; doc: ApplicationDoc }[] }>(f, "/applications"),
+      const [{ items, days: kept }, g] = await Promise.all([
+        call<{ items: { id: string; doc: ApplicationDoc }[]; days?: string[] }>(f, "/applications"),
         call<{ weekly: number | null }>(f, "/settings/goal"),
       ]);
       if (pending) return;
       docs.clear();
       items.forEach((it) => docs.set(it.id, it.doc));
+      days = new Set(kept);
       goal = g.weekly;
       loaded = true;
       emit();
@@ -91,6 +94,7 @@ export function webStore(f: Fetch = (...a) => fetch(...a)): ApplicationStore & {
   /** Applies `local` at once, sends `remote`, and puts the old state back if it fails. */
   const write = async (id: string, local: ApplicationDoc | null, remote: () => Promise<unknown>) => {
     const before = docs.get(id);
+    if (before) daysOf(before).forEach((d) => days.add(d)); // still true if the write fails
     if (local) docs.set(id, local);
     else docs.delete(id);
     pending++;

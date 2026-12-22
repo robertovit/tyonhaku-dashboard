@@ -50,7 +50,7 @@ Stack: React 19 + TypeScript + Vite, charts with visx (D3 scales/shapes), Vitest
 
 - `api/_middleware.ts` – Access check (`_lib/auth.ts`: JWT signature, `aud`, allowed email) and table creation
   (`_lib/db.ts`, `CREATE TABLE IF NOT EXISTS`, so no migration step).
-- `api/applications` – `GET` list, `POST` import a backup `{goal?, items: [{id, doc}]}` (upsert, one batch);
+- `api/applications` – `GET` list, `POST` import a backup `{goal?, days?, items: [{id, doc}]}` (upsert, one batch);
   `api/applications/:id` – `PUT` set, `PATCH` merge, `DELETE`; `api/settings/goal` – `GET`, `PUT`.
 - `api/ad-title?url=` → `{title, role, org, reason}` for a job ad shared as a bare link (the LinkedIn app shares
   only the URL). For LinkedIn it first reads the guest posting page `/jobs-guest/jobs/api/jobPosting/<id>`
@@ -66,7 +66,8 @@ Stack: React 19 + TypeScript + Vite, charts with visx (D3 scales/shapes), Vitest
   `parseShare` drops tracking parameters (utm_*).
   When the split still goes wrong, "Vaihda päikseen" in the edit dialog swaps the two fields (`swapNames` in `lib/choices.ts`).
 - Every stored document goes through the app's own `normalize()` + `toDoc()`, so the server and client agree.
-- D1 tables: `applications(id, doc JSON, updated_at)`, `settings(key, value JSON)`.
+- D1 tables: `applications(id, doc JSON, updated_at)`, `settings(key, value JSON)`, `active_days(d)` (days kept from
+  changed and deleted cards, see Pets; returned as `days` by `GET api/applications`).
 - Settings live in the Pages dashboard, never in the repo: binding `DB`, variables `ACCESS_TEAM_DOMAIN`,
   `ACCESS_AUD`, `ALLOWED_EMAIL`. Without them the API answers 500 (fails closed).
 - Setup steps for the owner: `docs/KAYTTOONOTTO.md`.
@@ -109,10 +110,10 @@ filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unli
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
 "Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
-"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): four gear slots that work the same way (`Armory`: the character preview, then
+"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): five gear slots that work the same way (`Armory`: the character preview, then
 radio cards; the slot's one button, "Ota käyttöön" or "Poista käytöstä", slides to the picked card (`useSlidingButton`),
 which grows into the gaps around it so nothing else moves; no texts explaining what is picked. The owner wants any
-later collection to work the same way, so reuse `Armory`), the shields, the post series, the lanterns and the backgrounds, then other badges (`BadgesPanel`: locked tiles show "3/5", the
+later collection to work the same way, so reuse `Armory`), the shields, the post series, the lanterns, the backgrounds and the pet, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
 one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has a text search
 over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
@@ -235,6 +236,15 @@ Backgrounds (`lib/scenes.ts`): 1, 2, 3, 5, 8 and 12 distinct calendar months wit
 Kellarikomero, Kirjasto, Yöjuna, Mökin terassi, Revontulet and Avaruusasema. No XP. Opened by a save, so part of
 `celebrationFor` ("Uusi tausta: Kirjasto"; when a shield or post item opens in the same save, that is the title and the
 background is named in the text).
+
+Pets (`lib/pets.ts`, sprites in `components/Pet.tsx`): crow, fox and dragon, three stages each (1/3/7, 12/18/25 and
+35/45/60 active days). An active day (`daysOf`) is one with a saved place (`createdAt` as the Finnish day, or `d`), a sent
+application, a dated answer or an inquiry; many on one day count once, undated answers never. Growth never goes back:
+before a card is changed or deleted its days are kept (`keepDays` on the server, `keep` in the memory store, `days` in the
+backup), so a corrected date keeps its old day too. After `SLEEP_DAYS` (7) without an active day the pet sleeps; it never
+withers. No XP. Separate from the character's items: it stands on Today's XP bar (`PetSpot`, a tap makes it hop), chosen
+with the same `Armory` (localStorage `tyonhaku:pet:<mode>`). A new stage is part of `celebrationFor`, also for a saved
+place; only a pet's first stage offers "Ota käyttöön". `gameState` gets the days as its last argument.
 
 Post series (`lib/post.ts`): the application milestones 1, 10, 25, 50, 100 and 200 (`APP_MILESTONES`, counted from
 `GameState.total`, so each sent application counts once whatever its status later) open Kirjekuori, Lähettilaukku,

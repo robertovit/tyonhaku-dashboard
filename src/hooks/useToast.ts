@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { Lantern } from "../lib/lanterns";
+import type { Pet } from "../lib/pets";
 import type { PostItem } from "../lib/post";
 import type { Scene } from "../lib/scenes";
 import type { Shield } from "../lib/shields";
@@ -9,7 +10,8 @@ export type Unlock =
   | { slot: "shield"; item: Shield }
   | { slot: "post"; item: PostItem }
   | { slot: "lantern"; item: Lantern }
-  | { slot: "scene"; item: Scene };
+  | { slot: "scene"; item: Scene }
+  | { slot: "pet"; item: Pet };
 
 export interface ToastMsg {
   title: string;

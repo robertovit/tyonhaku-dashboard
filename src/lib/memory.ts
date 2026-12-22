@@ -3,6 +3,7 @@
 import type { Backup } from "./backup";
 import { dayDiff, todayIso } from "./dates";
 import { normalize } from "./model";
+import { daysOf } from "./pets";
 import { findSameAd } from "./dupes";
 import {
   DUPLICATE_MSG,
@@ -32,6 +33,7 @@ export interface MemoryOptions {
 interface Saved {
   seeded: string;
   docs: Docs;
+  days?: string[]; // kept active days (lib/pets.ts)
   goal: number | null;
 }
 
@@ -54,12 +56,18 @@ export function memoryBackend(o: MemoryOptions): Backend {
   let seeded = initial.seeded;
   let goal = initial.goal;
   const docs = new Map(initial.docs);
+  const days = new Set(initial.days);
+  /** Like the server: a card's active days stay when it is changed or deleted. */
+  const keep = (id: string) => daysOf(docs.get(id) ?? {}).forEach((d) => days.add(d));
   const listeners = new Set<StoreListener>();
 
   const emit = () => {
     if (o.storageKey) {
       try {
-        localStorage.setItem(o.storageKey, JSON.stringify({ seeded, docs: [...docs], goal } satisfies Saved));
+        localStorage.setItem(
+          o.storageKey,
+          JSON.stringify({ seeded, docs: [...docs], days: [...days], goal } satisfies Saved),
+        );
       } catch {
         /* storage full or blocked: the demo still works for this visit */
       }
@@ -67,7 +75,7 @@ export function memoryBackend(o: MemoryOptions): Backend {
     setTimeout(() => {
       const today = todayIso();
       const apps = [...docs].map(([id, d]) => normalize(id, d, today));
-      listeners.forEach((l) => (l.onApps(apps, false), l.onGoal(goal)));
+      listeners.forEach((l) => (l.onApps(apps, false, [...days]), l.onGoal(goal)));
     }, 30);
   };
   const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -88,10 +96,10 @@ export function memoryBackend(o: MemoryOptions): Backend {
       // the same rule as the server's PUT
       const same = !docs.has(id) && !opts?.separate && findSameAd(entries(), doc.url);
       if (same) throw new DuplicateAdError(DUPLICATE_MSG, same.app.id);
-      return write(() => docs.set(id, { ...doc }));
+      return write(() => (keep(id), docs.set(id, { ...doc })));
     },
-    update: (id, patch) => write(() => docs.set(id, { ...docs.get(id), ...patch })),
-    remove: (id) => write(() => docs.delete(id)),
+    update: (id, patch) => write(() => (keep(id), docs.set(id, { ...docs.get(id), ...patch }))),
+    remove: (id) => write(() => (keep(id), docs.delete(id))),
     setGoal: (weekly) => write(() => (goal = weekly)),
   };
   return {
@@ -102,7 +110,8 @@ export function memoryBackend(o: MemoryOptions): Backend {
       ? null
       : (b: Backup) =>
           write(() => {
-            b.items.forEach((it) => docs.set(it.id, { ...it.doc }));
+            b.items.forEach((it) => (keep(it.id), docs.set(it.id, { ...it.doc })));
+            b.days.forEach((d) => days.add(d));
             if (b.goal) goal = b.goal;
           }),
     demo: o.demo
@@ -113,6 +122,7 @@ export function memoryBackend(o: MemoryOptions): Backend {
               seeded = f.seeded;
               goal = f.goal;
               docs.clear();
+              days.clear();
               f.docs.forEach(([id, d]) => docs.set(id, d));
             }),
         }

@@ -17,6 +17,7 @@ import { addDays, dayDiff, deadlineIso, fmtDate, todayIso } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
 import { quietText, type Lantern } from "./lib/lanterns";
+import { activeDays } from "./lib/pets";
 import { appsText, compareTodos, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
@@ -30,7 +31,7 @@ import { AUTH_MSG, LOGIN_URL } from "./lib/web";
 const REPO_URL = "https://github.com/robertovit/tyonhaku-dashboard";
 
 export default function App() {
-  const { backend, apps, pending, goal, error } = useBackend();
+  const { backend, apps, keptDays, pending, goal, error } = useBackend();
   const store = backend?.store ?? null;
   const canWrite = !!store && store.canWrite !== false;
   const today = todayIso();
@@ -74,23 +75,30 @@ export default function App() {
         .sort(compareTodos),
     [all, today],
   );
-  const game = useMemo(() => (apps ? gameState(list, goal, today) : null), [apps, list, goal, today]);
+  const days = useMemo(() => activeDays(all, keptDays, today), [all, keptDays, today]);
+  const game = useMemo(() => (apps ? gameState(list, goal, today, days) : null), [apps, list, goal, today, days]);
   const { arm, done, celebration } = useCelebration(game, pending);
   useEffect(() => {
     if (!celebration) return;
-    const { title, text, shield, post, scene } = celebration;
+    const { title, text, shield, post, scene, pet } = celebration;
     const unlock: Unlock | undefined = shield
       ? { slot: "shield", item: shield }
       : post
         ? { slot: "post", item: post }
-        : scene && { slot: "scene", item: scene };
+        : scene
+          ? { slot: "scene", item: scene }
+          : // a pet that only grew is worn already, or was left off on purpose
+            pet?.index === 0
+            ? { slot: "pet", item: pet.pet }
+            : undefined;
     show(title, text, unlock);
   }, [celebration, show]);
-  const { shield, post, lantern, scene, equipShield, equipPost, equipLantern, equipScene } = useGear(
+  const { shield, post, lantern, scene, pet, equipShield, equipPost, equipLantern, equipScene, equipPet } = useGear(
     game?.no ?? 0,
     game?.total ?? 0,
     game?.quiet ?? 0,
     game?.activeMonths ?? 0,
+    game?.activeDays ?? 0,
   );
   const showLantern = useCallback(
     (l: Lantern) => show(`${l.name} avattu`, `${quietText(l.required)}.`, { slot: "lantern", item: l }),
@@ -154,7 +162,7 @@ export default function App() {
     }
   };
   const exportCsv = () => download(`tyonhaku-${today}.csv`, toCsv(all));
-  const exportJson = () => download(`tyonhaku-${today}.json`, toBackup(all, goal, new Date().toISOString()));
+  const exportJson = () => download(`tyonhaku-${today}.json`, toBackup(all, goal, new Date().toISOString(), keptDays));
   const importJson = async (file: File) => {
     try {
       const b = parseBackup(await file.text(), today);
@@ -242,6 +250,7 @@ export default function App() {
                   equipPost(null);
                   equipLantern(null);
                   equipScene(null);
+                  equipPet(null);
                   show("Esimerkkidata palautettu", "Muutoksesi poistettiin.");
                 })
               }
@@ -303,6 +312,8 @@ export default function App() {
                   post={post}
                   lantern={lantern}
                   scene={scene}
+                  pet={pet}
+                  today={today}
                   onShields={openShields}
                 />
                 <InterviewPanel
@@ -363,16 +374,19 @@ export default function App() {
                     freshPost={celebration?.post?.id}
                     freshLantern={freshLantern?.id}
                     freshScene={celebration?.scene?.id}
+                    freshPet={celebration?.pet?.pet.id}
                     weeks={earnedWeeks}
                     today={today}
                     shield={shield}
                     post={post}
                     lantern={lantern}
                     scene={scene}
+                    pet={pet}
                     onShield={equipShield}
                     onPost={equipPost}
                     onLantern={equipLantern}
                     onScene={equipScene}
+                    onPet={equipPet}
                   />
                 )}
               </div>
@@ -489,7 +503,8 @@ export default function App() {
           if (u.slot === "shield") equipShield(u.item.id);
           else if (u.slot === "post") equipPost(u.item.id);
           else if (u.slot === "lantern") equipLantern(u.item.id);
-          else equipScene(u.item.id);
+          else if (u.slot === "scene") equipScene(u.item.id);
+          else equipPet(u.item.id);
           show(`${u.item.name} käytössä`, "Vaihda tai poista käytöstä Varusteissa.");
         }}
       />
