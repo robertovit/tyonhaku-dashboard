@@ -50,7 +50,7 @@ export interface Application extends ApplicationDoc {
 export const STATUS: Record<Status, { label: string; color: string }> = {
   offer: { label: "Tarjous", color: "var(--st-offer)" },
   int: { label: "Haastattelu", color: "var(--st-int)" },
-  wait: { label: "Ei vastausta", color: "var(--st-wait)" },
+  wait: { label: "Hakemus lähetetty", color: "var(--st-wait)" },
   no: { label: "Ei valittu", color: "var(--st-no)" },
   todo: { label: "Tallennettu paikka", color: "var(--st-todo)" },
 };

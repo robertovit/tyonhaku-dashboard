@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDefaults, closedType, howOption, readAtt, withTicks, writeAtt } from "./choices";
+import { applyDefaults, closedType, howOption, readAtt, swapNames, withTicks, writeAtt } from "./choices";
 import { xpForApp } from "./game";
 
 describe("open application switched off", () => {
@@ -60,5 +60,19 @@ describe("marking a saved place applied", () => {
       att: "CV, portfolio",
       cv: "CV_Data",
     });
+  });
+});
+
+describe("swapNames", () => {
+  it("swaps employer and role, and a CV named after the employer follows", () => {
+    expect(swapNames({ org: "Trainee", role: "Konepaja", cv: "Trainee " })).toEqual({
+      org: "Konepaja",
+      role: "Trainee",
+      cv: "Konepaja",
+    });
+  });
+  it("leaves another CV name and an empty one alone", () => {
+    expect(swapNames({ org: "Trainee", role: "Konepaja", cv: "Data-CV" }).cv).toBe("Data-CV");
+    expect(swapNames({ org: "Trainee", role: "", cv: "" })).toEqual({ org: "", role: "Trainee", cv: "" });
   });
 });

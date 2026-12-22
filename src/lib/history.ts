@@ -25,11 +25,11 @@ export const hadInterview = (a: WithEvents) => {
 };
 export const hadOffer = (a: WithEvents) => reached(a).has("offer");
 export const hadRejection = (a: WithEvents) => reached(a).has("no");
-/** Any reply at all: a recorded stage, even if the status was later set back to "Ei vastausta". */
+/** Any reply at all: a recorded stage, even if the status was later set back to "Hakemus lähetetty". */
 export const gotAnswer = (a: WithEvents) => a.status !== "wait" || (a.events ?? []).length > 0;
 
 /** Correction: a stage that was recorded by mistake is taken out. If it is the current status, the status goes
- *  back to the previous stage, or to "Ei vastausta". */
+ *  back to the previous stage, or to "Hakemus lähetetty". */
 export function withoutStage(a: { status: Status; events: StageEvent[] }, stage: Stage) {
   const events = a.events.filter((e) => e.status !== stage);
   const status: Status = a.status === stage ? (events.at(-1)?.status ?? "wait") : a.status;
@@ -58,7 +58,7 @@ export interface TimelineRow {
   d: string; // "" = not known
   label: string;
 }
-/** Rows for the history view: sent, then each stage; a status set back to "Ei vastausta" shows last. */
+/** Rows for the history view: sent, then each stage; a status set back to "Hakemus lähetetty" shows last. */
 export function timeline(a: { d: string; status: Status; events: StageEvent[]; asked?: string }): TimelineRow[] {
   if (a.status === "todo") return [{ key: "todo", d: a.d, label: "Ilmoitus otettu talteen" }];
   const rows: TimelineRow[] = [{ key: "sent", d: a.d, label: "Hakemus lähetetty" }];

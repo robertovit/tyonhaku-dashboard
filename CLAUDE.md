@@ -64,6 +64,7 @@ Stack: React 19 + TypeScript + Vite, charts with visx (D3 scales/shapes), Vitest
   sites the title part found in the ad's address is the employer, and on recruiting platforms (Workday,
   Teamtailor, Lever, Greenhouse, …) `orgFromUrl()` reads the employer from the address when the title has none.
   `parseShare` drops tracking parameters (utm_*).
+  When the split still goes wrong, "Vaihda päikseen" in the edit dialog swaps the two fields (`swapNames` in `lib/choices.ts`).
 - Every stored document goes through the app's own `normalize()` + `toDoc()`, so the server and client agree.
 - D1 tables: `applications(id, doc JSON, updated_at)`, `settings(key, value JSON)`.
 - Settings live in the Pages dashboard, never in the repo: binding `DB`, variables `ACCESS_TEAM_DOMAIN`,
@@ -168,7 +169,7 @@ continuous too, so there is no separate "no date"; "Avoin hakemus" beside it swi
 "Tehtävätyyppi", and is never on together with "Jatkuva haku"; the field is always in view, not under "Lisätiedot") stores a day with its
 year ("31.1.2027"); older values ("31.10.", "30.11. klo 16") are read with `readDeadline`/`parseFinDate` and kept as
 typed until changed. `todayIso()` is the device's local day (not UTC).
-Statuses: `todo` (haettava: a saved ad, not applied yet), `wait` (ei vastausta), `no` (ei valittu),
+Statuses: `todo` (haettava: a saved ad, not applied yet), `wait` (hakemus lähetetty), `no` (ei valittu),
 `int` (haastattelu), `offer` (tarjous). For `todo`, `d` is the day it was saved; "Merkitse haetuksi" sets
 `status: wait` and `d` to today.
 History (schema 2): `events` lists the stages reached after sending (`int`, `offer`, `no`), each once, as

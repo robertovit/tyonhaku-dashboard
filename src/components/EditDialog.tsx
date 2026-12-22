@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTINUOUS, deadlineFromAd, finDate, fmtDate, longDate, readDeadline, weekKey } from "../lib/dates";
-import { closedType } from "../lib/choices";
+import { closedType, swapNames } from "../lib/choices";
 import { gameState, statusGain, XP_RULES, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
 import { editSavedLabel, sentLabel } from "../lib/labels";
@@ -259,6 +259,16 @@ export function EditDialog({
     });
   };
 
+  const swap = () => {
+    setDraft((p) => {
+      const next = swapNames(p);
+      if (!app && !typeTouched) next.type = classifyType(next.org, next.role);
+      return next;
+    });
+    // the fill marks move with the texts
+    setFilled((f) => new Set([...f].map((k) => (k === "org" ? "role" : k === "role" ? "org" : k))));
+  };
+
   /** The owner's own choice of type, which the guess from the names no longer changes. */
   const chooseType = (type: JobType) => {
     setTypeTouched(true);
@@ -467,7 +477,7 @@ export function EditDialog({
                     onChange={(e) => set("org", e.target.value)}
                   />
                 </div>
-                <div className={f("role")}>
+                <div className={`${f("role")} with-swap`}>
                   <label htmlFor="f-role">Tehtävä</label>
                   <input
                     id="f-role"
@@ -476,6 +486,15 @@ export function EditDialog({
                     value={draft.role}
                     onChange={(e) => set("role", e.target.value)}
                   />
+                  <button
+                    type="button"
+                    className="btn swap"
+                    title="Vaihda työnantaja ja tehtävä päikseen"
+                    disabled={!draft.org.trim() && !draft.role.trim()}
+                    onClick={swap}
+                  >
+                    Vaihda päikseen
+                  </button>
                 </div>
                 <div className={f("url", "full")}>
                   <label htmlFor="f-url">Ilmoituksen linkki</label>
