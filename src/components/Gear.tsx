@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { weekKey, weekLabel } from "../lib/dates";
 import {
   ARCHIVED_BADGES,
@@ -22,9 +22,9 @@ const earnedText = (week: string | undefined, today: string) =>
 
 /**
  * Varusteet: two gear slots that work the same way, the shields (from recorded rejections) and the post series
- * (from sent applications). Pick an item to preview it on the character, confirm with "Ota käyttöön" beside the
- * preview; a locked one can be previewed too and says how it is earned. Then the other effort badges and, folded
- * away, the earlier badges.
+ * (from sent applications). Pick an item to preview it on the character, confirm with the button on its card; a
+ * locked one can be previewed too and shows how far it is. Then the other effort badges and, folded away, the
+ * earlier badges.
  */
 export function GearView({
   game,
@@ -70,10 +70,8 @@ export function GearView({
         onEquip={onShield}
         art={(id) => <ShieldIcon id={id} />}
         avatar={(id) => <Avatar level={L} shield={id} post={post?.id} />}
-        noun="kilpeä"
         need={rejectionsText}
         earnedAs={() => "Ansaittu"}
-        opensWhen={(it) => `${it.required} hylkäystä on kirjattu`}
         level={L}
         meter={
           next && (
@@ -96,10 +94,8 @@ export function GearView({
         onEquip={onPost}
         art={(id) => <PostIcon id={id} />}
         avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} />}
-        noun="postiesinettä"
         need={(n) => sentText(n)}
         earnedAs={(it) => earnedText(weeks[(it as PostItem).milestone], today)}
-        opensWhen={(it) => `${it.required} hakemusta on lähetetty`}
         level={L}
         meter={
           !done && (
@@ -135,9 +131,50 @@ function SlotMeter({ label, have, need }: { label: string; have: number; need: n
 type Item = { id: string; name: string; required: number };
 
 /**
- * One gear slot: the character preview with "Ota käyttöön" / "Poista käytöstä" beside it, then the items as
- * radio cards (the previewed one has the lime border; the worn one a check and "Käytössä"; a locked one a lock
- * and how it is earned). The choice is stored by the item's id, never its name.
+ * Keeps the slot's one button on the picked card and slides it there from the previous one. The button lies over
+ * the grid, so moving it never changes the layout. `on` is false for a locked item (no button).
+ */
+function useSlidingButton(pickedId: string, on: boolean) {
+  const grid = useRef<HTMLFieldSetElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const shownOn = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const g = grid.current;
+    const b = button.current;
+    if (!g || !b) return;
+    if (!on) {
+      shownOn.current = null;
+      return;
+    }
+    const place = () => {
+      const card = g.querySelector<HTMLElement>(".shield-card:has(input:checked)");
+      if (!card) return;
+      b.style.width = `${card.offsetWidth - 12}px`;
+      b.style.transform = `translate(${card.offsetLeft + 6}px, ${card.offsetTop + card.offsetHeight - 45}px)`;
+    };
+    // where it is now, also in the middle of a slide
+    const from = getComputedStyle(b).transform;
+    b.getAnimations().forEach((a) => a.cancel());
+    place();
+    const moved = shownOn.current !== null && shownOn.current !== pickedId;
+    shownOn.current = pickedId;
+    if (moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      b.animate([{ transform: from }, { transform: b.style.transform }], {
+        duration: 260,
+        easing: "cubic-bezier(0.3, 1.2, 0.5, 1)",
+      });
+    const ro = new ResizeObserver(place);
+    ro.observe(g);
+    return () => ro.disconnect();
+  }, [pickedId, on]);
+  return { grid, button };
+}
+
+/**
+ * One gear slot, and the pattern for any later collection: the character preview, then the items as radio cards.
+ * The picked card grows into the gaps around it and carries the slot's one button, "Ota käyttöön" or "Poista
+ * käytöstä" depending on whether that item is worn; the worn one shows a check and "Käytössä", a locked one a
+ * lock and its progress. The choice is stored by the item's id, never its name.
  */
 function Armory<T extends Item>({
   slot,
@@ -150,10 +187,8 @@ function Armory<T extends Item>({
   onEquip,
   art,
   avatar,
-  noun,
   need,
   earnedAs,
-  opensWhen,
   level,
   meter,
 }: {
@@ -166,27 +201,23 @@ function Armory<T extends Item>({
   fresh: T["id"] | undefined;
   onEquip: (id: T["id"] | null) => void;
   art: (id: T["id"]) => ReactNode;
-  avatar: (id: T["id"]) => ReactNode;
-  /** "kilpeä", "postiesinettä" (partitive, for the hint) */
-  noun: string;
+  avatar: (id: T["id"] | undefined) => ReactNode;
   need: (n: number) => string;
   earnedAs: (item: T) => string;
-  opensWhen: (item: T) => string;
   level: number;
   meter?: ReactNode;
 }) {
   const earned = items.filter((s) => count >= s.required);
   const [previewId, setPreviewId] = useState<T["id"]>(() => fresh ?? worn?.id ?? earned.at(-1)?.id ?? items[0].id);
   const [said, setSaid] = useState("");
+  // just taken off: the character goes without it until another item is picked or worn
+  const [takenOff, setTakenOff] = useState(false);
   const preview = items.find((s) => s.id === previewId)!;
   const open = count >= preview.required;
   const isWorn = worn?.id === preview.id;
   const h = `${slot}H`;
-  const hint = !open
-    ? `${preview.name} on lukittu. Se avautuu, kun ${opensWhen(preview)} (${count} / ${preview.required}).`
-    : isWorn
-      ? `${preview.name} on jo käytössä.`
-      : `Ota käyttöön, niin hahmo kantaa ${noun} myös Tänään-näkymässä.`;
+  const bare = takenOff && !worn;
+  const { grid, button } = useSlidingButton(previewId, open);
   return (
     <section className="frame" aria-labelledby={h}>
       <div className="ph">
@@ -197,104 +228,78 @@ function Armory<T extends Item>({
       </div>
       {meter}
       <div className="armory">
-        <div className="preview">
-          <div
-            className="av-box"
-            role="img"
-            aria-label={`Esikatselu: hahmo tasolla ${level}, ${avatarItem(level)}, ${preview.name.toLowerCase()}`}
-          >
-            {avatar(preview.id)}
-          </div>
-          <div className="preview-side">
-            <dl className="preview-text">
-              <dt>ESIKATSELU</dt>
-              <dd>
-                {preview.name}
-                {!open && <span className="sub"> (lukittu)</span>}
-              </dd>
-              <dt>KÄYTÖSSÄ</dt>
-              <dd className={worn ? undefined : "sub"}>{worn ? worn.name : "Ei mitään"}</dd>
-            </dl>
-            <div className="armory-actions">
-              <button
-                type="button"
-                className="btn primary"
-                disabled={!open || isWorn}
-                onClick={() => {
-                  onEquip(preview.id);
-                  setSaid(`${preview.name} otettu käyttöön.`);
-                }}
+        <div
+          className="av-box"
+          role="img"
+          aria-label={`Esikatselu: hahmo tasolla ${level}, ${avatarItem(level)}${bare ? "" : `, ${preview.name.toLowerCase()}`}`}
+        >
+          {avatar(bare ? undefined : preview.id)}
+        </div>
+        <fieldset ref={grid} className={`shield-cards ${slot}-cards`}>
+          <legend className="sr">Valitse esikatseltava: {title.toLowerCase()}</legend>
+          {items.map((s) => {
+            const itemOpen = count >= s.required;
+            const itemWorn = worn?.id === s.id;
+            return (
+              <label
+                key={s.id}
+                className={`shield-card${itemOpen ? "" : " locked"}${itemWorn ? " worn" : ""}${s.id === fresh ? " new" : ""}`}
               >
-                Ota käyttöön
-              </button>
-              {worn && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setSaid(`${worn.name} poistettu käytöstä.`);
-                    onEquip(null);
+                <input
+                  type="radio"
+                  name={`${slot}-preview`}
+                  value={s.id}
+                  checked={s.id === previewId}
+                  onChange={() => {
+                    setPreviewId(s.id);
+                    setSaid("");
+                    setTakenOff(false);
                   }}
-                >
-                  Poista käytöstä
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="sub armory-hint" aria-live="polite">
-            {said || hint}
-          </p>
-        </div>
-        <div className="armory-main">
-          <fieldset className={`shield-cards ${slot}-cards`}>
-            <legend className="sr">Valitse esikatseltava: {title.toLowerCase()}</legend>
-            {items.map((s) => {
-              const itemOpen = count >= s.required;
-              const itemWorn = worn?.id === s.id;
-              return (
-                <label
-                  key={s.id}
-                  className={`shield-card${itemOpen ? "" : " locked"}${itemWorn ? " worn" : ""}${s.id === fresh ? " new" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name={`${slot}-preview`}
-                    value={s.id}
-                    checked={s.id === previewId}
-                    onChange={() => {
-                      setPreviewId(s.id);
-                      setSaid("");
-                    }}
-                  />
-                  <span className={slot === "shield" ? "shield-art" : "shield-art ms-art"}>
-                    {art(s.id)}
-                    <span className="ms-goal pix">{s.required}</span>
-                  </span>
-                  <span className="name">{s.name}</span>
-                  <span className="state">
-                    {itemWorn ? (
-                      <>
-                        <PixelIcon name="check" /> Käytössä
-                      </>
-                    ) : itemOpen ? (
-                      earnedAs(s)
-                    ) : (
-                      <>
-                        <PixelIcon name="lock" /> {need(s.required)}
-                      </>
-                    )}
-                  </span>
-                  {!itemOpen && (
-                    <span className="sub progress">
-                      {Math.min(count, s.required)} / {s.required}
-                    </span>
+                />
+                <span className={slot === "shield" ? "shield-art" : "shield-art ms-art"}>
+                  {art(s.id)}
+                  <span className="ms-goal pix">{s.required}</span>
+                </span>
+                <span className="name">{s.name}</span>
+                <span className="state">
+                  {itemWorn ? (
+                    <>
+                      <PixelIcon name="check" /> Käytössä
+                    </>
+                  ) : itemOpen ? (
+                    earnedAs(s)
+                  ) : (
+                    <>
+                      <PixelIcon name="lock" />
+                      <span aria-hidden="true">
+                        {count} / {s.required}
+                      </span>
+                      <span className="sr">
+                        Lukittu, {count} / {need(s.required)}
+                      </span>
+                    </>
                   )}
-                  {s.id === previewId && <span className="picked">Esikatselussa</span>}
-                </label>
-              );
-            })}
-          </fieldset>
-        </div>
+                </span>
+              </label>
+            );
+          })}
+          <button
+            ref={button}
+            type="button"
+            className={`btn gear-act${isWorn ? "" : " primary"}`}
+            hidden={!open}
+            onClick={() => {
+              onEquip(isWorn ? null : preview.id);
+              setTakenOff(isWorn);
+              setSaid(`${preview.name} ${isWorn ? "poistettu käytöstä" : "otettu käyttöön"}.`);
+            }}
+          >
+            {isWorn ? "Poista käytöstä" : "Ota käyttöön"}
+          </button>
+        </fieldset>
+        <p className="sr" aria-live="polite">
+          {said}
+        </p>
       </div>
     </section>
   );
