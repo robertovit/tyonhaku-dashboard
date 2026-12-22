@@ -1,10 +1,13 @@
 // 16×16 pixel character (Havu design, level 5 drawn there). It gains an item per level:
 // 1 magnifier, 2 pen, 3 laptop, 4 suit and tie, 5 name badge, 6 glasses, 7 crown, 8+ golden glow.
 // A shield earned from rejections (lib/shields.ts) can be worn on the left arm, in front of everything else, and
-// a post item earned from sent applications (lib/post.ts) carried in the right hand.
+// a post item earned from sent applications (lib/post.ts) carried in the right hand. A lantern earned from silence
+// (lib/lanterns.ts) is carried on a staff beside the head, so all three show at once.
 // Colors are fixed so the character looks the same in both themes.
+import type { LanternId } from "../lib/lanterns";
 import type { PostItemId } from "../lib/post";
 import type { ShieldId } from "../lib/shields";
+import { LanternBack, LanternPixels } from "./Lantern";
 import { PostPixels } from "./Post";
 import { ShieldPixels } from "./Shield";
 
@@ -21,7 +24,22 @@ const LIME = "#C8F169";
 const GOLD = "#E8C547";
 const GOLD_DARK = "#B8902A";
 
-export function Avatar({ level, shield, post }: { level: number; shield?: ShieldId; post?: PostItemId }) {
+const rects = (px: Px[]) =>
+  px.map(([x, y, w, h, fill, opacity], i) => (
+    <rect key={i} x={x} y={y} width={w} height={h} fill={fill} opacity={opacity} />
+  ));
+
+export function Avatar({
+  level,
+  shield,
+  post,
+  lantern,
+}: {
+  level: number;
+  shield?: ShieldId;
+  post?: PostItemId;
+  lantern?: LanternId;
+}) {
   const n = Math.max(1, level);
   const suit = n >= 4;
   const body = n >= 8 ? GOLD_DARK : suit ? "#44634B" : "#6C8FA0";
@@ -34,9 +52,11 @@ export function Avatar({ level, shield, post }: { level: number; shield?: Shield
       [1, 9],
       [14, 8],
     ]) {
+      if (lantern && x === 1) continue; // the lantern and its staff take these sparkles' place
       px.push([x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]);
     }
   }
+  const behind = px.length;
   // head and hair
   px.push(
     [4, 1, 8, 2, HAIR],
@@ -52,9 +72,9 @@ export function Avatar({ level, shield, post }: { level: number; shield?: Shield
   // body, arms, hands, shoes
   px.push(
     [4, 10, 8, 4, body],
-    [3, 10, 1, 3, body],
+    [3, 10, 1, lantern ? 2 : 3, body],
     [12, 10, 1, 3, body],
-    [3, 13, 1, 1, SKIN],
+    lantern ? [1, 11, 2, 1, SKIN] : [3, 13, 1, 1, SKIN], // the hand around the staff, or down
     [12, 13, 1, 1, SKIN],
     [5, 14, 2, 2, SHOE],
     [9, 14, 2, 2, SHOE],
@@ -79,9 +99,10 @@ export function Avatar({ level, shield, post }: { level: number; shield?: Shield
     );
   return (
     <svg viewBox="0 -1 16 17" shapeRendering="crispEdges" aria-hidden="true">
-      {px.map(([x, y, w, h, fill, opacity], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} fill={fill} opacity={opacity} />
-      ))}
+      {rects(px.slice(0, behind))}
+      {lantern && <LanternBack id={lantern} />}
+      {rects(px.slice(behind))}
+      {lantern && <LanternPixels id={lantern} />}
       {post && <PostPixels id={post} />}
       {shield && <ShieldPixels id={shield} x={0} y={7} />}
     </svg>

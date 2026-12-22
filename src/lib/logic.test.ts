@@ -49,6 +49,22 @@ describe("model", () => {
   });
   it("classifies job types from the title", () => {
     expect(classifyType("DNA", "Avoin hakemus")).toBe("open");
+    for (const role of [
+      "Avoin työhakemus",
+      "Avoimet hakemukset",
+      "Avoin haku",
+      "Open application",
+      "Spontaneous application",
+      "Öppen ansökan",
+    ])
+      expect(classifyType("X", role), role).toBe("open");
+    for (const role of [
+      "Jatkuva haku: data-analyytikko",
+      "Avoimet työpaikat",
+      "Application Developer",
+      "OpenShift Engineer",
+    ])
+      expect(classifyType("X", role), role).toBe("expert");
     expect(classifyType("X", "Korkeakouluharjoittelija")).toBe("trainee");
     expect(classifyType("X", "BI-asiantuntija")).toBe("expert");
   });

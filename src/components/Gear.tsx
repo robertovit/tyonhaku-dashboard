@@ -9,9 +9,11 @@ import {
   type Badge,
   type GameState,
 } from "../lib/game";
+import { LANTERNS, nextLantern, quietText, type Lantern, type LanternId } from "../lib/lanterns";
 import { POST_ITEMS, sentText, type PostItem, type PostItemId } from "../lib/post";
 import { nextShield, rejectionsText, SHIELDS, type Shield, type ShieldId } from "../lib/shields";
 import { Avatar } from "./Avatar";
+import { LanternIcon } from "./Lantern";
 import { PixelIcon } from "./Pixels";
 import { PostIcon } from "./Post";
 import { ShieldIcon } from "./Shield";
@@ -21,8 +23,8 @@ const earnedText = (week: string | undefined, today: string) =>
   !week ? "Ansaittu" : week === weekKey(today) ? "Ansaittu tällä viikolla" : `Ansaittu ${weekLabel(week, today)}`;
 
 /**
- * Varusteet: two gear slots that work the same way, the shields (from recorded rejections) and the post series
- * (from sent applications). Pick an item to preview it on the character, confirm with the button on its card; a
+ * Varusteet: three gear slots that work the same way, the shields (from recorded rejections), the post series
+ * (from sent applications) and the lanterns (from applications left without an answer). Pick an item to preview it on the character, confirm with the button on its card; a
  * locked one can be previewed too and shows how far it is. Then the other effort badges and, folded away, the
  * earlier badges.
  */
@@ -31,27 +33,34 @@ export function GearView({
   fresh,
   freshShield,
   freshPost,
+  freshLantern,
   weeks,
   today,
   shield,
   post,
+  lantern,
   onShield,
   onPost,
+  onLantern,
 }: {
   game: GameState;
   fresh: string[];
   freshShield: ShieldId | undefined;
   freshPost: PostItemId | undefined;
+  freshLantern: LanternId | undefined;
   /** The week (its Monday) each earned badge was reached, from badgeWeeks(). */
   weeks: Record<string, string>;
   today: string;
   shield: Shield | undefined;
   post: PostItem | undefined;
+  lantern: Lantern | undefined;
   onShield: (id: ShieldId | null) => void;
   onPost: (id: PostItemId | null) => void;
+  onLantern: (id: LanternId | null) => void;
 }) {
   const L = game.level.n;
   const next = nextShield(game.no);
+  const nextLight = nextLantern(game.quiet);
   const { milestone, total, done } = milestoneProgress(game.total);
   return (
     <>
@@ -69,7 +78,7 @@ export function GearView({
         fresh={freshShield}
         onEquip={onShield}
         art={(id) => <ShieldIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} />}
+        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} lantern={lantern?.id} />}
         need={rejectionsText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -93,7 +102,7 @@ export function GearView({
         fresh={freshPost}
         onEquip={onPost}
         art={(id) => <PostIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} lantern={lantern?.id} />}
         need={(n) => sentText(n)}
         earnedAs={(it) => earnedText(weeks[(it as PostItem).milestone], today)}
         level={L}
@@ -103,6 +112,34 @@ export function GearView({
               label={`Seuraava postiesine: ${sentText(milestone.required)}`}
               have={total}
               need={milestone.required}
+            />
+          )
+        }
+      />
+      <Armory
+        slot="lantern"
+        title="Lyhdyt"
+        sub={
+          nextLight
+            ? `Seuraavaksi ${nextLight.name} · ${game.quiet} / ${quietText(nextLight.required)}`
+            : `Kaikki ansaittu · ${quietText(game.quiet)}`
+        }
+        items={LANTERNS}
+        count={game.quiet}
+        worn={lantern}
+        fresh={freshLantern}
+        onEquip={onLantern}
+        art={(id) => <LanternIcon id={id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={id} />}
+        need={quietText}
+        earnedAs={() => "Ansaittu"}
+        level={L}
+        meter={
+          nextLight && (
+            <SlotMeter
+              label={`Seuraava lyhty: ${quietText(nextLight.required)}`}
+              have={game.quiet}
+              need={nextLight.required}
             />
           )
         }
@@ -192,7 +229,7 @@ function Armory<T extends Item>({
   level,
   meter,
 }: {
-  slot: "shield" | "post";
+  slot: "shield" | "post" | "lantern";
   title: string;
   sub: string;
   items: readonly T[];
@@ -235,7 +272,7 @@ function Armory<T extends Item>({
         >
           {avatar(bare ? undefined : preview.id)}
         </div>
-        <fieldset ref={grid} className={`shield-cards ${slot}-cards`}>
+        <fieldset ref={grid} className={`shield-cards${slot === "shield" ? "" : " wide-cards"}`}>
           <legend className="sr">Valitse esikatseltava: {title.toLowerCase()}</legend>
           {items.map((s) => {
             const itemOpen = count >= s.required;

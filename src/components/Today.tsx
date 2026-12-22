@@ -4,6 +4,7 @@ import { avatarItem, statusGain, XP_RULES, type GameState } from "../lib/game";
 import { deadlineBadge, inquiryMessage, LONG_WAIT_DAYS, QUIET_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
 import { interviewLabel, interviewLeaf, type UpcomingInterview } from "../lib/interviews";
 import type { Application } from "../lib/model";
+import type { Lantern } from "../lib/lanterns";
 import type { PostItem } from "../lib/post";
 import type { Shield } from "../lib/shields";
 import type { Followup } from "../lib/stats";
@@ -27,6 +28,7 @@ export function PlayerPanel({
   onGoal,
   shield,
   post,
+  lantern,
   onShields,
 }: {
   game: GameState;
@@ -35,6 +37,7 @@ export function PlayerPanel({
   onGoal: (n: number) => Promise<void>;
   shield: Shield | undefined;
   post: PostItem | undefined;
+  lantern: Lantern | undefined;
   onShields: () => void;
 }) {
   const L = game.level;
@@ -47,7 +50,7 @@ export function PlayerPanel({
   }, [L.n]);
   const missing = L.to - game.xp;
   const sent = game.weeks.thisWeek;
-  const worn = [avatarItem(L.n), shield?.name, post?.name].filter(Boolean).join(", ").toLowerCase();
+  const worn = [avatarItem(L.n), shield?.name, post?.name, lantern?.name].filter(Boolean).join(", ").toLowerCase();
   return (
     <section className="frame player" aria-labelledby="playerH">
       <button
@@ -58,7 +61,7 @@ export function PlayerPanel({
         title="Varusteet"
         onClick={onShields}
       >
-        <Avatar level={L.n} shield={shield?.id} post={post?.id} />
+        <Avatar level={L.n} shield={shield?.id} post={post?.id} lantern={lantern?.id} />
       </button>
       <div className="player-main">
         <h2 id="playerH" className="player-title">

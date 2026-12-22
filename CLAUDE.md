@@ -108,10 +108,10 @@ filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unli
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
 "Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
-"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: the character preview, then
+"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): three gear slots that work the same way (`Armory`: the character preview, then
 radio cards; the slot's one button, "Ota käyttöön" or "Poista käytöstä", slides to the picked card (`useSlidingButton`),
 which grows into the gaps around it so nothing else moves; no texts explaining what is picked. The owner wants any
-later collection to work the same way, so reuse `Armory`), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
+later collection to work the same way, so reuse `Armory`), the shields, the post series and the lanterns, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
 one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has a text search
 over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
@@ -142,7 +142,8 @@ so typed older values open under "Muu…". Beside the CV and the attachments an 
 turns lime once earned, and the summary counts "XP-kohdat 1 / 2" (not for a saved place). On a phone dialogs are full screen with
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
-(left arm) and carry an earned post item (right hand, `Post.tsx`); the app icons are drawn from it. The level shows
+(left arm), carry an earned post item (right hand, `Post.tsx`) and an earned lantern (`Lantern.tsx`: on a staff
+beside the head, above the shield, with a halo that grows by lantern, so all three show at once); the app icons are drawn from it. The level shows
 as "LVL 4"; a level-up toast names the new item.
 
 ## Data model
@@ -190,7 +191,10 @@ sama paikka", never blocking: "Avaa aiempi" opens the stored card and offers the
 ("Lisää linkki tälle kortille"), "Tallenna erillisenä" saves. The same site with another ad number, another deadline
 or an application sent over 90 days ago make it a lighter "Samanniminen paikka samalta työnantajalta".
 `App.tsx` splits the list: saved ads go to the Tallennetut paikat panel and everything else (game, stats, log,
-follow-ups) only sees sent applications. Open applications (`type: "open"`) are excluded from follow-up reminders.
+follow-ups) only sees sent applications. Open applications (`type: "open"`) are excluded from follow-up reminders
+and lanterns. The type is guessed from the title of a new card (`classifyType`: "avoin hakemus" inflected, "open
+application", …) until set by hand under Lisätiedot → Tehtävätyyppi; a stored type is never changed by itself. A
+continuous search is something else: a real opening without a deadline.
 
 ## Game rules
 
@@ -212,9 +216,16 @@ of the year and Oma tahti; update them deliberately when rules change.
 
 Shields (`lib/shields.ts`): 1, 5, 10, 20, 35, 50, 75 and 100 rejections (`GameState.no`, each application once, a rejection after an
 interview too) open eight shields that give no XP; `nextShield` gives the panel its subtitle and progress meter. There is no separate "closed without an answer" status yet, so a
-search closed by hand as "Ei valittu" counts as well. The worn shield and post item are per-browser choices (`hooks/useGear.ts`,
-localStorage `tyonhaku:shield:<mode>` and `tyonhaku:post:<mode>`, storing the item's stable id, never its name);
+search closed by hand as "Ei valittu" counts as well. The worn shield, post item and lantern are per-browser choices (`hooks/useGear.ts`,
+localStorage `tyonhaku:shield:<mode>`, `tyonhaku:post:<mode>` and `tyonhaku:lantern:<mode>`, storing the item's stable id, never its name);
 sprites in `components/Shield.tsx` and `components/Post.tsx` are on the avatar's pixel grid.
+
+Lanterns (`lib/lanterns.ts`): 1, 3, 7, 15, 30 and 50 applications that went `LONG_WAIT_DAYS` (6 weeks) without an answer
+(`GameState.quiet`, `wentQuiet`), counted from `waitingSince` to the first answer or today. A later answer keeps the
+lantern; an answer with an unknown day does not count; open applications (`type: "open"`) never do. No XP. One can open
+by time alone, so it is not part of `celebrationFor`: `useLanternNews` compares with the highest count this browser has
+seen (`tyonhaku:lanterns-seen:<mode>`) and shows a calm toast once no save, dialog or other message is up; a
+browser's first visit announces nothing.
 
 Post series (`lib/post.ts`): the application milestones 1, 10, 25, 50, 100 and 200 (`APP_MILESTONES`, counted from
 `GameState.total`, so each sent application counts once whatever its status later) open Kirjekuori, Lähettilaukku,

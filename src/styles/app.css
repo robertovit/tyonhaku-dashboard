@@ -567,6 +567,7 @@ input[type="radio"] {
   width: 128px;
   height: 128px;
   flex: 0 0 128px;
+  overflow: hidden;
   background: var(--av-bg);
   border: 2px solid var(--line);
   border-radius: 6px;
@@ -577,6 +578,21 @@ input[type="radio"] {
 .av-box svg {
   width: 112px;
   height: 112px;
+  overflow: visible; /* a lantern's light reaches the box's edges */
+}
+.lantern-glow {
+  animation: flicker 2.4s steps(1) infinite;
+}
+@keyframes flicker {
+  40% {
+    opacity: 0.75;
+  }
+  55% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
 }
 .player .av-box {
   width: 104px;
@@ -2999,18 +3015,18 @@ td .when-chip {
   }
 }
 
-/* ---------- Varusteet: the post series cards ---------- */
+/* ---------- Varusteet: the post series and lantern cards ---------- */
 .shield-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.post-cards {
+.wide-cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.post-cards .shield-card {
+.wide-cards .shield-card {
   --lift: -19px;
 }
-.post-cards .shield-art.ms-art {
+.wide-cards .shield-art.ms-art {
   width: 84px;
   height: 72px;
 }
@@ -3019,7 +3035,7 @@ td .when-chip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.post-cards .shield-art .ms-sprite {
+.wide-cards .shield-art .ms-sprite {
   width: 52px;
   height: auto;
 }

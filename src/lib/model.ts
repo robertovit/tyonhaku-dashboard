@@ -63,9 +63,14 @@ export const TYPES: Record<JobType, string> = {
   open: "Avoin hakemus",
 };
 
+// "Avoin hakemus" as ads and applicants write it, also inflected and in English or Swedish. Not a continuous search:
+// that is a real opening without a deadline.
+const OPEN_APPLICATION =
+  /avoi(n|met|mia|nta|men) (työ)?hak(e?mu|u\b)|spontaani\w* hakemu|\b(open|spontaneous|unsolicited|speculative) (job )?applications?\b|(öppen|spontan) ?ansök/;
+
 export function classifyType(org: string, role: string): JobType {
   const s = `${org} ${role}`.toLowerCase();
-  if (/avoin hak/.test(s)) return "open";
+  if (OPEN_APPLICATION.test(s)) return "open";
   if (/trainee|harjoittel|kesätyö|summer/.test(s)) return "trainee";
   return "expert";
 }

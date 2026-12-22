@@ -1,16 +1,23 @@
 import { useEffect, useRef } from "react";
 import type { ToastMsg, Unlock } from "../hooks/useToast";
+import { LanternIcon } from "./Lantern";
 import { PostIcon } from "./Post";
 import { ShieldIcon } from "./Shield";
 
-/** Bottom message. A newly unlocked shield or post item comes with its picture and "Ota käyttöön". */
+/** Bottom message. A newly unlocked piece of gear comes with its picture and "Ota käyttöön". */
 export function Toast({ toast, onEquip }: { toast: ToastMsg | null; onEquip: (unlock: Unlock) => void }) {
   const unlock = toast?.unlock;
   return (
     <div className={`toast${unlock ? " with-unlock" : ""}`} hidden={!toast}>
       {unlock && (
         <span className={unlock.slot === "shield" ? "shield-icon" : "shield-icon post-icon"}>
-          {unlock.slot === "shield" ? <ShieldIcon id={unlock.item.id} /> : <PostIcon id={unlock.item.id} />}
+          {unlock.slot === "shield" ? (
+            <ShieldIcon id={unlock.item.id} />
+          ) : unlock.slot === "post" ? (
+            <PostIcon id={unlock.item.id} />
+          ) : (
+            <LanternIcon id={unlock.item.id} />
+          )}
         </span>
       )}
       <div className="toast-msg" role="status" aria-live="polite">
