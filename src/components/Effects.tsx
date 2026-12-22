@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ToastMsg, Unlock } from "../hooks/useToast";
 import { LanternIcon } from "./Lantern";
 import { PostIcon } from "./Post";
+import { SceneIcon } from "./Scene";
 import { ShieldIcon } from "./Shield";
 
 /** Bottom message. A newly unlocked piece of gear comes with its picture and "Ota käyttöön". */
@@ -15,8 +16,10 @@ export function Toast({ toast, onEquip }: { toast: ToastMsg | null; onEquip: (un
             <ShieldIcon id={unlock.item.id} />
           ) : unlock.slot === "post" ? (
             <PostIcon id={unlock.item.id} />
-          ) : (
+          ) : unlock.slot === "lantern" ? (
             <LanternIcon id={unlock.item.id} />
+          ) : (
+            <SceneIcon id={unlock.item.id} />
           )}
         </span>
       )}

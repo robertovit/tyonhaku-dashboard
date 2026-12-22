@@ -11,11 +11,13 @@ import {
 } from "../lib/game";
 import { LANTERNS, nextLantern, quietText, type Lantern, type LanternId } from "../lib/lanterns";
 import { POST_ITEMS, sentText, type PostItem, type PostItemId } from "../lib/post";
+import { monthsText, nextScene, SCENES, type Scene, type SceneId } from "../lib/scenes";
 import { nextShield, rejectionsText, SHIELDS, type Shield, type ShieldId } from "../lib/shields";
 import { Avatar } from "./Avatar";
 import { LanternIcon } from "./Lantern";
 import { PixelIcon } from "./Pixels";
 import { PostIcon } from "./Post";
+import { SceneIcon } from "./Scene";
 import { ShieldIcon } from "./Shield";
 
 /** "Ansaittu vko 37", "Ansaittu vko 53/2026" (another year) or "Ansaittu tällä viikolla". */
@@ -23,8 +25,9 @@ const earnedText = (week: string | undefined, today: string) =>
   !week ? "Ansaittu" : week === weekKey(today) ? "Ansaittu tällä viikolla" : `Ansaittu ${weekLabel(week, today)}`;
 
 /**
- * Varusteet: three gear slots that work the same way, the shields (from recorded rejections), the post series
- * (from sent applications) and the lanterns (from applications left without an answer). Pick an item to preview it on the character, confirm with the button on its card; a
+ * Varusteet: four gear slots that work the same way, the shields (from recorded rejections), the post series
+ * (from sent applications), the lanterns (from applications left without an answer) and the backgrounds (from months
+ * with a sent application). Pick an item to preview it on the character, confirm with the button on its card; a
  * locked one can be previewed too and shows how far it is. Then the other effort badges and, folded away, the
  * earlier badges.
  */
@@ -34,33 +37,40 @@ export function GearView({
   freshShield,
   freshPost,
   freshLantern,
+  freshScene,
   weeks,
   today,
   shield,
   post,
   lantern,
+  scene,
   onShield,
   onPost,
   onLantern,
+  onScene,
 }: {
   game: GameState;
   fresh: string[];
   freshShield: ShieldId | undefined;
   freshPost: PostItemId | undefined;
   freshLantern: LanternId | undefined;
+  freshScene: SceneId | undefined;
   /** The week (its Monday) each earned badge was reached, from badgeWeeks(). */
   weeks: Record<string, string>;
   today: string;
   shield: Shield | undefined;
   post: PostItem | undefined;
   lantern: Lantern | undefined;
+  scene: Scene | undefined;
   onShield: (id: ShieldId | null) => void;
   onPost: (id: PostItemId | null) => void;
   onLantern: (id: LanternId | null) => void;
+  onScene: (id: SceneId | null) => void;
 }) {
   const L = game.level.n;
   const next = nextShield(game.no);
   const nextLight = nextLantern(game.quiet);
+  const nextBack = nextScene(game.activeMonths);
   const { milestone, total, done } = milestoneProgress(game.total);
   return (
     <>
@@ -78,7 +88,7 @@ export function GearView({
         fresh={freshShield}
         onEquip={onShield}
         art={(id) => <ShieldIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} lantern={lantern?.id} />}
+        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} lantern={lantern?.id} scene={scene?.id} />}
         need={rejectionsText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -102,7 +112,7 @@ export function GearView({
         fresh={freshPost}
         onEquip={onPost}
         art={(id) => <PostIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} lantern={lantern?.id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} lantern={lantern?.id} scene={scene?.id} />}
         need={(n) => sentText(n)}
         earnedAs={(it) => earnedText(weeks[(it as PostItem).milestone], today)}
         level={L}
@@ -130,7 +140,7 @@ export function GearView({
         fresh={freshLantern}
         onEquip={onLantern}
         art={(id) => <LanternIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={id} scene={scene?.id} />}
         need={quietText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -140,6 +150,34 @@ export function GearView({
               label={`Seuraava lyhty: ${quietText(nextLight.required)}`}
               have={game.quiet}
               need={nextLight.required}
+            />
+          )
+        }
+      />
+      <Armory
+        slot="scene"
+        title="Taustat"
+        sub={
+          nextBack
+            ? `Seuraavaksi ${nextBack.name} · ${game.activeMonths} / ${monthsText(nextBack.required)}`
+            : `Kaikki ansaittu · ${monthsText(game.activeMonths)}`
+        }
+        items={SCENES}
+        count={game.activeMonths}
+        worn={scene}
+        fresh={freshScene}
+        onEquip={onScene}
+        art={(id) => <SceneIcon id={id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={lantern?.id} scene={id} />}
+        need={monthsText}
+        earnedAs={() => "Ansaittu"}
+        level={L}
+        meter={
+          nextBack && (
+            <SlotMeter
+              label={`Seuraava tausta: ${monthsText(nextBack.required)}`}
+              have={game.activeMonths}
+              need={nextBack.required}
             />
           )
         }
@@ -229,7 +267,7 @@ function Armory<T extends Item>({
   level,
   meter,
 }: {
-  slot: "shield" | "post" | "lantern";
+  slot: "shield" | "post" | "lantern" | "scene";
   title: string;
   sub: string;
   items: readonly T[];
@@ -293,7 +331,11 @@ function Armory<T extends Item>({
                     setTakenOff(false);
                   }}
                 />
-                <span className={slot === "shield" ? "shield-art" : "shield-art ms-art"}>
+                <span
+                  className={
+                    slot === "shield" ? "shield-art" : `shield-art ms-art${slot === "scene" ? " scene-art" : ""}`
+                  }
+                >
                   {art(s.id)}
                   <span className="ms-goal pix">{s.required}</span>
                 </span>

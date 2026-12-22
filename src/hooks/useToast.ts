@@ -1,11 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 import type { Lantern } from "../lib/lanterns";
 import type { PostItem } from "../lib/post";
+import type { Scene } from "../lib/scenes";
 import type { Shield } from "../lib/shields";
 
 /** A newly unlocked piece of gear: the toast shows it with "Ota käyttöön" and stays longer. */
 export type Unlock =
-  { slot: "shield"; item: Shield } | { slot: "post"; item: PostItem } | { slot: "lantern"; item: Lantern };
+  | { slot: "shield"; item: Shield }
+  | { slot: "post"; item: PostItem }
+  | { slot: "lantern"; item: Lantern }
+  | { slot: "scene"; item: Scene };
 
 export interface ToastMsg {
   title: string;
