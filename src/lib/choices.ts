@@ -1,6 +1,14 @@
 // The ready-made choices of the edit dialog's "Lisätiedot": attachments and the way of applying. They are still
 // stored as plain text ("CV, saatekirje"), so older documents and anything typed by hand keep working.
 
+import { classifyType, type JobType } from "./model";
+
+/** The type when "Avoin hakemus" is switched off: guessed from the names, but never an open application again. */
+export function closedType(org: string, role: string): JobType {
+  const t = classifyType(org, role);
+  return t === "open" ? "expert" : t;
+}
+
 /** Attachments offered as toggles: the stored word and the chip's text. */
 export const ATTACHMENTS = [
   { key: "CV", label: "CV" },

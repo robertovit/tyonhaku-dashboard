@@ -51,6 +51,12 @@ describe("deadline and waiting texts", () => {
     expect(badge("20.11.")).toEqual({ big: "✕", unit: "päättyi", tone: "past", when: "Haku päättyi 20.11." });
     expect(badge("Jatkuva haku")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
     expect(badge("")).toEqual({ big: "∞", unit: "jatkuva", tone: "none", when: "Jatkuva haku" });
+    expect(deadlineBadge("", null, null, true)).toEqual({
+      big: "∞",
+      unit: "avoin",
+      tone: "none",
+      when: "Avoin hakemus",
+    });
     expect(badge("pian")).toMatchObject({ big: "–", when: "Määräaika: pian" });
   });
   it("counts the wait in days", () => {

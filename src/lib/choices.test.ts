@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { applyDefaults, howOption, readAtt, withTicks, writeAtt } from "./choices";
+import { applyDefaults, closedType, howOption, readAtt, withTicks, writeAtt } from "./choices";
 import { xpForApp } from "./game";
+
+describe("open application switched off", () => {
+  it("guesses the type from the names but never an open application", () => {
+    expect(closedType("Esimerkki Oy", "Avoin hakemus")).toBe("expert");
+    expect(closedType("Esimerkki Oy", "Kesätyöntekijä")).toBe("trainee");
+    expect(closedType("Esimerkki Oy", "Analyytikko")).toBe("expert");
+  });
+});
 
 describe("attachment choices", () => {
   it("reads the stored text into toggles and the rest", () => {

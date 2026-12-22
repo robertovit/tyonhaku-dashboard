@@ -1802,7 +1802,15 @@ input[type="time"]:disabled {
   flex: 1 1 160px;
   min-width: 0;
 }
-.deadline-row .chip {
+/* "Jatkuva haku" and "Avoin hakemus" stay side by side, below the day when the row is narrow */
+.deadline-kind {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 8px;
+}
+.deadline-kind .chip {
+  flex: 1 1 0;
+  justify-content: center;
   min-height: 44px;
 }
 .deadline-note {

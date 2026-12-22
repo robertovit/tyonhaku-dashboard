@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTINUOUS, deadlineFromAd, finDate, fmtDate, longDate, readDeadline, weekKey } from "../lib/dates";
+import { closedType } from "../lib/choices";
 import { gameState, statusGain, XP_RULES, xpParts } from "../lib/game";
 import { recordStatus } from "../lib/history";
 import { editSavedLabel, sentLabel } from "../lib/labels";
@@ -62,8 +63,8 @@ const LABELS: Record<string, string> = {
   type: "tyyppi",
 };
 
-/** Fields under "Lisätiedot": the date that does not fit the status, then the details of the application. */
-const moreKeys = (status: Status) => [status === "todo" ? "d" : "end", "type", "cv", "att", "how", "n", "note"];
+/** Fields under "Lisätiedot": the day a saved place was saved, then the details of the application. */
+const moreKeys = (status: Status) => [...(status === "todo" ? ["d"] : []), "type", "cv", "att", "how", "n", "note"];
 
 const fromApp = (a: Application | null, today: string): Draft =>
   a
@@ -99,7 +100,8 @@ function buildDoc(draft: Draft, app: Application | null, now: string): Applicati
     d: draft.d,
     org: draft.org.trim(),
     role: draft.role.trim(),
-    end: draft.end.trim(),
+    // an open application is not a continuous search: only a day (or the ad's own words) is kept beside it
+    end: draft.type === "open" && readDeadline(draft.end, draft.d).kind === "open" ? "" : draft.end.trim(),
     how: draft.how.trim(),
     att: draft.att.trim(),
     cv: draft.cv.trim(),
@@ -257,6 +259,12 @@ export function EditDialog({
     });
   };
 
+  /** The owner's own choice of type, which the guess from the names no longer changes. */
+  const chooseType = (type: JobType) => {
+    setTypeTouched(true);
+    set("type", type);
+  };
+
   const applyAd = (r: AdFields) => {
     const got: string[] = [];
     const next = { ...draft };
@@ -272,7 +280,7 @@ export function EditDialog({
     put("att", r.att);
     put("url", /^https?:\/\/\S+$/.test(r.url) ? r.url : "");
     put("n", r.n != null ? String(r.n) : "");
-    if (r.type in TYPES && (!app || !typeTouched)) {
+    if (r.type in TYPES && !typeTouched) {
       next.type = r.type as JobType;
       got.push("type");
       setTypeTouched(true);
@@ -357,7 +365,7 @@ export function EditDialog({
           ? "Uusi tallennettu paikka"
           : "Uusi hakemus";
   const f = (k: string, size = "") => `field${size ? ` ${size}` : ""}${filled.has(k) ? " filled" : ""}`;
-  // The date that fits the status stays in view: the send date for an application, the deadline for a saved ad.
+  // The deadline with "Jatkuva haku" and "Avoin hakemus" is always in view, and the send date for an application.
   const todo = draft.status === "todo";
   const sentField = (
     <div className="field s" key="d">
@@ -366,7 +374,16 @@ export function EditDialog({
     </div>
   );
   const endField = (
-    <DeadlineField key="end" className={f("end", "m")} end={draft.end} ref0={draft.d} onChange={(v) => set("end", v)} />
+    <DeadlineField
+      className={f("end", "full")}
+      end={draft.end}
+      ref0={draft.d}
+      openApp={draft.type === "open"}
+      onChange={(v) => set("end", v)}
+      onOpenApp={(on) =>
+        chooseType(on ? "open" : app && app.type !== "open" ? app.type : closedType(draft.org, draft.role))
+      }
+    />
   );
   const moreFilled = moreKeys(draft.status).filter(
     (k) => k !== "type" && k !== "d" && String(draft[k as keyof Draft]).trim(),
@@ -490,7 +507,8 @@ export function EditDialog({
                     </ul>
                   )}
                 </div>
-                {todo ? endField : sentField}
+                {!todo && sentField}
+                {endField}
               </div>
               <fieldset className="status">
                 <legend>Tila</legend>
@@ -584,17 +602,10 @@ export function EditDialog({
                     value={draft.how}
                     onChange={(v) => set("how", v)}
                   />
-                  {todo ? sentField : endField}
+                  {todo && sentField}
                   <div className={f("type", "m")}>
                     <label htmlFor="f-type">Tehtävätyyppi</label>
-                    <select
-                      id="f-type"
-                      value={draft.type}
-                      onChange={(e) => {
-                        setTypeTouched(true);
-                        set("type", e.target.value as JobType);
-                      }}
-                    >
+                    <select id="f-type" value={draft.type} onChange={(e) => chooseType(e.target.value as JobType)}>
                       {(Object.keys(TYPES) as JobType[]).map((k) => (
                         <option key={k} value={k}>
                           {TYPES[k]}
@@ -666,7 +677,8 @@ export function EditDialog({
 
 /**
  * "Haku päättyy": a calendar day or "Jatkuva haku", which is also what an empty deadline means (an ad without a
- * date, an open application), so a new card starts as continuous and the chip takes a day away. A day is stored with its
+ * date), so a new card starts as continuous and the chip takes a day away. "Avoin hakemus" beside it is the type
+ * `open` (the same choice as "Tehtävätyyppi"): an on/off chip, never on together with "Jatkuva haku". A day is stored with its
  * year ("31.1.2027"). An older value is shown as read and kept as typed until it is changed, so "30.11. klo 16"
  * keeps its time; words the app cannot read ("heti") are shown as they are.
  */
@@ -674,21 +686,29 @@ function DeadlineField({
   className,
   end,
   ref0,
+  openApp,
   onChange,
+  onOpenApp,
 }: {
   className: string;
   end: string;
   /** The day the deadline's year is read from (saved or sent), for a value without one. */
   ref0: string;
+  /** The type is "Avoin hakemus". */
+  openApp: boolean;
   onChange: (end: string) => void;
+  onOpenApp: (on: boolean) => void;
 }) {
   const v = readDeadline(end, ref0);
+  const continuous = v.kind === "open" && !openApp;
   const note =
-    v.kind === "date"
-      ? longDate(v.iso)
-      : v.kind === "open"
-        ? "Haku on auki toistaiseksi. Valitse päivä, jos ilmoitus kertoo määräajan."
-        : `Ilmoituksessa: ${v.text}. Valitse päivä, jos se tiedetään.`;
+    v.kind === "open" && openApp
+      ? "Ei vastaa tiettyyn ilmoitukseen, joten hakuaikaa ei tarvita."
+      : v.kind === "date"
+        ? longDate(v.iso)
+        : v.kind === "open"
+          ? "Haku on auki toistaiseksi. Valitse päivä, jos ilmoitus kertoo määräajan."
+          : `Ilmoituksessa: ${v.text}. Valitse päivä, jos se tiedetään.`;
   return (
     <div className={`${className} deadline-field`}>
       <label htmlFor="f-end">Haku päättyy</label>
@@ -700,14 +720,23 @@ function DeadlineField({
           value={v.kind === "date" ? v.iso : ""}
           onChange={(e) => onChange(e.target.value ? finDate(e.target.value) : "")}
         />
-        <button
-          type="button"
-          className="chip"
-          aria-pressed={v.kind === "open"}
-          onClick={() => v.kind !== "open" && onChange(CONTINUOUS)}
-        >
-          Jatkuva haku
-        </button>
+        <div className="deadline-kind">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={continuous}
+            onClick={() => {
+              if (continuous) return;
+              onChange(CONTINUOUS);
+              if (openApp) onOpenApp(false);
+            }}
+          >
+            Jatkuva haku
+          </button>
+          <button type="button" className="chip" aria-pressed={openApp} onClick={() => onOpenApp(!openApp)}>
+            Avoin hakemus
+          </button>
+        </div>
       </div>
       <div className="deadline-note">
         <span className="hint" id="f-end-note">
