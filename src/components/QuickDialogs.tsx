@@ -527,7 +527,7 @@ function ApplyForm({
             <p className="hint">Valittu kuten edellisessä hakemuksessasi. Poista rasti, jos tällä kertaa oli toisin.</p>
           )}
         </fieldset>
-        <p className="hint">Hakemus siirtyy hakulokiin tilaan Ei vastausta.</p>
+        <p className="hint">Hakemus siirtyy hakulokiin tilaan Hakemus lähetetty.</p>
         <button type="button" className="linkbtn quick-more" onClick={() => onMore(d, details)}>
           Lisää muut tiedot (hakutapa, liitteet, hakijamäärä)
         </button>

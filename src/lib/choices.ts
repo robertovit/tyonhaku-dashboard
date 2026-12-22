@@ -9,6 +9,15 @@ export function closedType(org: string, role: string): JobType {
   return t === "open" ? "expert" : t;
 }
 
+/** Employer and role the other way round (a shared ad's title can be split wrong). A CV named after the employer
+ *  follows the new name. */
+export const swapNames = <T extends { org: string; role: string; cv: string }>(p: T): T => ({
+  ...p,
+  org: p.role,
+  role: p.org,
+  cv: p.cv.trim() && p.cv.trim() === p.org.trim() ? p.role.trim() : p.cv,
+});
+
 /** Attachments offered as toggles: the stored word and the chip's text. */
 export const ATTACHMENTS = [
   { key: "CV", label: "CV" },
