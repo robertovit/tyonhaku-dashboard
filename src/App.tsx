@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
@@ -11,10 +11,12 @@ import { CommandMenu, useView } from "./components/Tabs";
 import { useBackend } from "./hooks/useBackend";
 import { useCelebration } from "./hooks/useCelebration";
 import { useGear } from "./hooks/useGear";
+import { useLanternNews } from "./hooks/useLanternNews";
 import { useToast } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, todayIso } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
+import { quietText, type Lantern } from "./lib/lanterns";
 import { appsText, compareTodos, deletedLabel, savedText } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
@@ -79,7 +81,20 @@ export default function App() {
     const { title, text, shield, post } = celebration;
     show(title, text, shield ? { slot: "shield", item: shield } : post ? { slot: "post", item: post } : undefined);
   }, [celebration, show]);
-  const { shield, post, equipShield, equipPost } = useGear(game?.no ?? 0, game?.total ?? 0);
+  const { shield, post, lantern, equipShield, equipPost, equipLantern } = useGear(
+    game?.no ?? 0,
+    game?.total ?? 0,
+    game?.quiet ?? 0,
+  );
+  const showLantern = useCallback(
+    (l: Lantern) => show(`${l.name} avattu`, `${quietText(l.required)}.`, { slot: "lantern", item: l }),
+    [show],
+  );
+  const freshLantern = useLanternNews(
+    game?.quiet ?? 0,
+    !!game && !pending && !toast && !edit && !statusFor && !applyFor,
+    showLantern,
+  );
 
   const weeks = useMemo(() => weeklySeries(list, today), [list, today]);
   const fu = useMemo(() => followups(list, today), [list, today]);
@@ -219,6 +234,7 @@ export default function App() {
                 void backend.demo!.reset().then(() => {
                   equipShield(null);
                   equipPost(null);
+                  equipLantern(null);
                   show("Esimerkkidata palautettu", "Muutoksesi poistettiin.");
                 })
               }
@@ -278,6 +294,7 @@ export default function App() {
                   onGoal={(n) => guard(() => store!.setGoal(n))}
                   shield={shield}
                   post={post}
+                  lantern={lantern}
                   onShields={openShields}
                 />
                 <InterviewPanel
@@ -336,12 +353,15 @@ export default function App() {
                     fresh={celebration?.newBadges ?? []}
                     freshShield={celebration?.shield?.id}
                     freshPost={celebration?.post?.id}
+                    freshLantern={freshLantern?.id}
                     weeks={earnedWeeks}
                     today={today}
                     shield={shield}
                     post={post}
+                    lantern={lantern}
                     onShield={equipShield}
                     onPost={equipPost}
+                    onLantern={equipLantern}
                   />
                 )}
               </div>
@@ -456,7 +476,8 @@ export default function App() {
         toast={toast}
         onEquip={(u) => {
           if (u.slot === "shield") equipShield(u.item.id);
-          else equipPost(u.item.id);
+          else if (u.slot === "post") equipPost(u.item.id);
+          else equipLantern(u.item.id);
           show(`${u.item.name} käytössä`, "Vaihda tai poista käytöstä Varusteissa.");
         }}
       />
