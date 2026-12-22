@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ToastMsg, Unlock } from "../hooks/useToast";
 import { LanternIcon } from "./Lantern";
 import { PostIcon } from "./Post";
+import { PetSprite } from "./Pet";
 import { SceneIcon } from "./Scene";
 import { ShieldIcon } from "./Shield";
 
@@ -18,6 +19,8 @@ export function Toast({ toast, onEquip }: { toast: ToastMsg | null; onEquip: (un
             <PostIcon id={unlock.item.id} />
           ) : unlock.slot === "lantern" ? (
             <LanternIcon id={unlock.item.id} />
+          ) : unlock.slot === "pet" ? (
+            <PetSprite id={unlock.item.id} stage={0} />
           ) : (
             <SceneIcon id={unlock.item.id} />
           )}

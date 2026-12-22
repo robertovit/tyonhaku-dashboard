@@ -5,7 +5,8 @@ import type { Backup } from "./backup";
 import type { Application, ApplicationDoc } from "./model";
 
 export interface StoreListener {
-  onApps(apps: Application[], pending: boolean): void;
+  /** `days` = active days kept from cards since changed or deleted (lib/pets.ts). */
+  onApps(apps: Application[], pending: boolean, days: string[]): void;
   onGoal(weekly: number | null): void;
   onError(message: string): void;
 }

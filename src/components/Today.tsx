@@ -6,10 +6,12 @@ import { interviewLabel, interviewLeaf, type UpcomingInterview } from "../lib/in
 import type { Application } from "../lib/model";
 import type { Lantern } from "../lib/lanterns";
 import type { Scene } from "../lib/scenes";
+import { petSleeps, petStage, type Pet } from "../lib/pets";
 import type { PostItem } from "../lib/post";
 import type { Shield } from "../lib/shields";
 import type { Followup } from "../lib/stats";
 import { Avatar } from "./Avatar";
+import { PetNow } from "./Pet";
 import { PixelIcon, type IconName } from "./Pixels";
 
 /** Day box symbols drawn as pixel icons, so they match the pixel-font numbers. */
@@ -31,6 +33,8 @@ export function PlayerPanel({
   post,
   lantern,
   scene,
+  pet,
+  today,
   onShields,
 }: {
   game: GameState;
@@ -41,6 +45,8 @@ export function PlayerPanel({
   post: PostItem | undefined;
   lantern: Lantern | undefined;
   scene: Scene | undefined;
+  pet: Pet | undefined;
+  today: string;
   onShields: () => void;
 }) {
   const L = game.level;
@@ -80,16 +86,19 @@ export function PlayerPanel({
             </span>
           </span>
         </h2>
-        <div
-          className="xpbar"
-          role="progressbar"
-          aria-label={`Taso ${L.n}, ${L.name}, ${game.xp} XP`}
-          aria-valuemin={L.from}
-          aria-valuemax={L.to}
-          aria-valuenow={game.xp}
-          aria-valuetext={`${missing} XP tasolle ${L.n + 1}`}
-        >
-          <XpBar pct={pct} />
+        <div className="xpbar-wrap">
+          <div
+            className="xpbar"
+            role="progressbar"
+            aria-label={`Taso ${L.n}, ${L.name}, ${game.xp} XP`}
+            aria-valuemin={L.from}
+            aria-valuemax={L.to}
+            aria-valuenow={game.xp}
+            aria-valuetext={`${missing} XP tasolle ${L.n + 1}`}
+          >
+            <XpBar pct={pct} />
+          </div>
+          {pet && <PetSpot pet={pet} days={game.activeDays} lastDay={game.lastActive} today={today} />}
         </div>
         <span className="xp-text pix">
           {missing} XP tasolle {L.n + 1}
@@ -97,6 +106,25 @@ export function PlayerPanel({
       </div>
       <WeekGoal sent={sent} goal={goal} canWrite={canWrite} onGoal={onGoal} />
     </section>
+  );
+}
+
+/** The pet standing on the XP bar. A tap pets it: it hops, unless it is asleep. */
+function PetSpot({ pet, days, lastDay, today }: { pet: Pet; days: number; lastDay: string; today: string }) {
+  const [hops, setHops] = useState(0);
+  const asleep = petSleeps(lastDay, today);
+  const stage = pet.stages[petStage(pet, days)].name.toLowerCase();
+  return (
+    <button
+      type="button"
+      className="pet-spot"
+      aria-label={`${pet.name}, ${stage}${asleep ? ", nukkuu" : ""}. Silitä`}
+      onClick={() => !asleep && setHops((n) => n + 1)}
+    >
+      <span key={hops} className={hops ? "hop" : undefined}>
+        <PetNow pet={pet} days={days} lastDay={lastDay} today={today} />
+      </span>
+    </button>
   );
 }
 

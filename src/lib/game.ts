@@ -7,6 +7,7 @@ import { wentQuiet } from "./lanterns";
 import { weeklySeries } from "./stats";
 import type { Application, StageEvent, Status } from "./model";
 import { newlyUnlockedPost, unlockedTitle, type PostItem } from "./post";
+import { newPetStep, type PetStep } from "./pets";
 import { activeMonths, newlyUnlockedScene, type Scene } from "./scenes";
 import { newlyUnlockedShield, type Shield } from "./shields";
 
@@ -108,6 +109,9 @@ export interface GameState {
   activeWeeks: number;
   /** Distinct calendar months with at least one sent application (lib/scenes.ts). */
   activeMonths: number;
+  /** Days on which something was done for the search (lib/pets.ts), and the latest of them ("" = none). */
+  activeDays: number;
+  lastActive: string;
   /** Monday of the latest such week, "" with no applications. */
   lastWeek: string;
   letters: number;
@@ -308,7 +312,8 @@ export function milestoneProgress(total: number): { milestone: Milestone; total:
     : { milestone: APP_MILESTONES[APP_MILESTONES.length - 1], total, done: true };
 }
 
-export function gameState(apps: Application[], goal: number, today: string): GameState {
+/** `days`: the active days (lib/pets.ts), which also count saved places and so do not come from `apps`. */
+export function gameState(apps: Application[], goal: number, today: string, days: string[] = []): GameState {
   const perDay = new Map<string, number>();
   apps.forEach((a) => perDay.set(a.d, (perDay.get(a.d) ?? 0) + 1));
   const base = {
@@ -327,6 +332,8 @@ export function gameState(apps: Application[], goal: number, today: string): Gam
     weeks: weekStats(apps, goal, today),
     ...activity(apps),
     activeMonths: activeMonths(apps),
+    activeDays: days.length,
+    lastActive: days.at(-1) ?? "",
   };
   const r = XP_RULES;
   const xp =
@@ -404,6 +411,8 @@ export interface Celebration {
   post?: PostItem;
   /** A background this save unlocked (a new month); the title names it when no shield or post item opened. */
   scene?: Scene;
+  /** The pet stage this save reached; the title names it when nothing else opened. */
+  pet?: PetStep;
 }
 /**
  * What to celebrate after a save changed the game state; null when nothing was gained. `saved` names what was
@@ -414,15 +423,20 @@ export function celebrationFor(before: GameState, after: GameState, saved = ""):
   const shield = newlyUnlockedShield(before.no, after.no);
   const post = shield ? undefined : newlyUnlockedPost(before.total, after.total);
   const scene = newlyUnlockedScene(before.activeMonths, after.activeMonths);
+  const pet = newPetStep(before.activeDays, after.activeDays);
   const newBadges = COLLECTION_BADGES.filter((b) => after.badges.includes(b.id) && !before.badges.includes(b.id));
-  if (gained <= 0 && !shield && !post && !scene && !newBadges.length) return null;
+  if (gained <= 0 && !shield && !post && !scene && !pet && !newBadges.length) return null;
   // A badge can open without XP (a send date corrected into another week): then the badge is the title.
-  const badgeOnly = gained <= 0 && !shield && !post && !scene ? newBadges[0] : undefined;
+  const badgeOnly = gained <= 0 && !shield && !post && !scene && !pet ? newBadges[0] : undefined;
   const lines: string[] = [];
   let big = false;
   const sceneText = scene ? `Uusi tausta: ${scene.name}` : "";
   if (scene) {
     if (shield || post) lines.push(sceneText);
+    big = true;
+  }
+  if (pet) {
+    if (shield || post || scene) lines.push(pet.stage.news);
     big = true;
   }
   if (after.level.n > before.level.n) {
@@ -454,15 +468,18 @@ export function celebrationFor(before: GameState, after: GameState, saved = ""):
         ? unlockedTitle(post)
         : scene
           ? sceneText
-          : badgeOnly
-            ? `Uusi merkki: ${badgeOnly.name}`
-            : [saved, xp].filter(Boolean).join(" · "),
-    text: (shield || post || scene || badgeOnly ? [saved, xp, ...lines] : lines).filter(Boolean).join(" · "),
+          : pet
+            ? pet.stage.news
+            : badgeOnly
+              ? `Uusi merkki: ${badgeOnly.name}`
+              : [saved, xp].filter(Boolean).join(" · "),
+    text: (shield || post || scene || pet || badgeOnly ? [saved, xp, ...lines] : lines).filter(Boolean).join(" · "),
     confetti: rejection || !big ? 0 : interview || after.level.n > before.level.n ? 160 : 90,
     newBadges: newBadges.map((b) => b.id),
     shield,
     post,
     scene,
+    pet,
   };
 }
 

@@ -1,22 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { onRequestPatch, onRequestPut } from "../api/applications/[id]";
+import { onRequestDelete, onRequestPatch, onRequestPut } from "../api/applications/[id]";
 import { SCHEMA } from "../../src/lib/model";
 import type { Env } from "./env";
 
 /** Just enough of D1 for the single-application handlers: a map of id → doc JSON. */
 function fakeDb(rows = new Map<string, string>()) {
+  const days = new Set<string>();
   const prepare = (sql: string) => ({
     all: async () => ({ results: [...rows].map(([id, doc]) => ({ id, doc })) }),
     bind: (...args: unknown[]) => ({
       first: async () =>
         sql.startsWith("SELECT") && rows.has(args[0] as string) ? { doc: rows.get(args[0] as string) } : null,
       run: async () => {
-        if (sql.startsWith("INSERT")) rows.set(args[0] as string, args[1] as string);
+        if (sql.includes("active_days")) (JSON.parse(args[0] as string) as string[]).forEach((d) => days.add(d));
+        else if (sql.startsWith("DELETE")) rows.delete(args[0] as string);
+        else if (sql.startsWith("INSERT")) rows.set(args[0] as string, args[1] as string);
         return {};
       },
     }),
   });
-  return { rows, db: { prepare } as unknown as D1Database };
+  const batch = async (stmts: { run(): Promise<unknown> }[]) => {
+    for (const s of stmts) await s.run();
+  };
+  return { rows, days, db: { prepare, batch } as unknown as D1Database };
 }
 const call = (handler: typeof onRequestPut, db: D1Database, body: unknown, id = "a1", query = "") =>
   handler({
@@ -134,5 +140,18 @@ describe("the same ad twice", () => {
   it("does not match through a search page", async () => {
     const { db } = fakeDb(new Map([["a1", JSON.stringify(ad("https://duunitori.fi/tyopaikat?haku=x"))]]));
     expect((await call(onRequestPut, db, ad("https://duunitori.fi/tyopaikat?haku=x"), "b2")).status).toBe(200);
+  });
+});
+
+describe("active days", () => {
+  it("are kept from a card that is changed or deleted", async () => {
+    const doc = { schema: 5, d: "2026-12-01", org: "Esimerkki Oy", status: "todo" };
+    const { rows, days, db } = fakeDb(new Map([["a1", JSON.stringify(doc)]]));
+    await call(onRequestPatch, db, { status: "wait", d: "2026-12-04" });
+    expect([...days]).toEqual(["2026-12-01"]);
+    await call(onRequestPut, db, { ...doc, status: "wait", d: "2026-12-05" });
+    await call(onRequestDelete, db, null);
+    expect(rows.size).toBe(0);
+    expect([...days]).toEqual(["2026-12-01", "2026-12-04", "2026-12-05"]);
   });
 });

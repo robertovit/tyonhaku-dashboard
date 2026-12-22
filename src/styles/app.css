@@ -3446,3 +3446,119 @@ td .when-chip {
 .bookmarklet-hint {
   color: var(--accent-ink);
 }
+
+/* ---------- the pet (components/Pet.tsx) ---------- */
+.pet {
+  display: block;
+  overflow: visible;
+}
+.pet-body {
+  animation: breathe 1.6s steps(1) infinite;
+}
+.pet.asleep .pet-body {
+  animation-duration: 3.6s;
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(1px);
+  }
+}
+.pet-z {
+  fill: var(--st-int);
+  animation: snooze 3.6s steps(4) infinite;
+}
+@keyframes snooze {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+.xpbar-wrap {
+  position: relative;
+}
+.pet-spot {
+  position: absolute;
+  right: 2px;
+  bottom: calc(100% - 1px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pet-spot:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.pet-spot span {
+  display: block;
+}
+.pet-spot .pet {
+  width: 60px;
+  height: 57px;
+}
+.pet-spot .hop {
+  animation: hop 0.5s steps(6);
+}
+@keyframes hop {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-12px);
+  }
+  85% {
+    transform: translateY(-4px);
+  }
+}
+.armory .av-box .pet {
+  width: 132px;
+  height: 125px;
+}
+.shield-art .pet {
+  width: 72px;
+  height: 68px;
+}
+/* the state line has the days; on the picture the number would cover the pet */
+.pet-cards .ms-goal {
+  display: none;
+}
+/* a pet not found yet is only a shape */
+.pet-unknown .pet,
+.pet-cards .shield-card.locked .shield-art .pet {
+  filter: brightness(0) invert(0.36);
+  opacity: 1;
+}
+.post-icon .pet {
+  width: 46px;
+  height: 44px;
+}
+@media (max-width: 720px) {
+  .pet-spot .pet {
+    width: 50px;
+    height: 47px;
+  }
+  .armory .av-box .pet {
+    width: 106px;
+    height: 100px;
+  }
+  .pet-cards .shield-card:last-of-type {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-body,
+  .pet-z,
+  .pet-spot .hop {
+    animation: none;
+  }
+}
