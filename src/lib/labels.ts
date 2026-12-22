@@ -71,16 +71,19 @@ export function deadlineLabel(
 /**
  * The day box of a saved place: days left in big type ("3" over "pv"), "! tänään" and "! 1 pv" in the alert color,
  * "✕ päättyi" in red (drawn as a pixel cross), "∞ jatkuva" (also
- * for an empty deadline) or "– ei pvm" (a deadline in words the app cannot read); `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
+ * for an empty deadline; "∞ avoin" for an open application) or "– ei pvm" (a deadline in words the app cannot read); `when` is the row's own text ("Haku päättyy ti 8.12."), which also names the box to a screen reader.
  */
 export function deadlineBadge(
   end: string,
   deadline: string | null,
   daysLeft: number | null,
+  openApp = false,
 ): { big: string; unit: string; tone: DeadlineTone; when: string } {
   if (deadline == null || daysLeft == null) {
     const { text } = deadlineLabel(end, deadline, daysLeft);
-    return !end.trim() || /jatkuva/i.test(end)
+    const continuous = !end.trim() || /jatkuva/i.test(end);
+    if (continuous && openApp) return { big: "∞", unit: "avoin", tone: "none", when: "Avoin hakemus" };
+    return continuous
       ? { big: "∞", unit: "jatkuva", tone: "none", when: text }
       : { big: "–", unit: "ei pvm", tone: "none", when: text };
   }

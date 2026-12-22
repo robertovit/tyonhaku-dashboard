@@ -784,7 +784,7 @@ export function TodoPanel({
           const { app } = t;
           const open = app.id === openId;
           const panel = `t-${app.id}`;
-          const badge = deadlineBadge(app.end, t.deadline, t.daysLeft);
+          const badge = deadlineBadge(app.end, t.deadline, t.daysLeft, app.type === "open");
           return (
             <li key={app.id} className={open ? "open" : undefined}>
               <button
