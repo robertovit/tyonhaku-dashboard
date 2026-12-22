@@ -3,6 +3,7 @@
 // keeps the interview, and a stage recorded twice still counts once.
 import { weekKey, weekLabel } from "./dates";
 import { asOf, hadInterview, hadOffer, hadRejection, recordStatus } from "./history";
+import { wentQuiet } from "./lanterns";
 import { weeklySeries } from "./stats";
 import type { Application, StageEvent, Status } from "./model";
 import { newlyUnlockedPost, unlockedTitle, type PostItem } from "./post";
@@ -110,6 +111,8 @@ export interface GameState {
   /** Applications where the applicant asked how the search is going ("Kysyin tilannetta"). */
   asked: number;
   no: number;
+  /** Applications that went six weeks without an answer, also if one came later (lib/lanterns.ts). */
+  quiet: number;
   interviews: number;
   offers: number;
   top: number;
@@ -311,6 +314,7 @@ export function gameState(apps: Application[], goal: number, today: string): Gam
     letters: apps.filter((a) => /saatekirje/i.test(a.att)).length,
     asked: apps.filter((a) => a.asked).length,
     no: apps.filter(hadRejection).length,
+    quiet: apps.filter((a) => wentQuiet(a, today)).length,
     interviews: apps.filter(hadInterview).length,
     offers: apps.filter(hadOffer).length,
     top: apps.filter((a) => a.top).length,
