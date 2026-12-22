@@ -12,7 +12,7 @@ import { useBackend } from "./hooks/useBackend";
 import { useCelebration } from "./hooks/useCelebration";
 import { useGear } from "./hooks/useGear";
 import { useLanternNews } from "./hooks/useLanternNews";
-import { useToast } from "./hooks/useToast";
+import { useToast, type Unlock } from "./hooks/useToast";
 import { addDays, dayDiff, deadlineIso, fmtDate, todayIso } from "./lib/dates";
 import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
@@ -78,13 +78,19 @@ export default function App() {
   const { arm, done, celebration } = useCelebration(game, pending);
   useEffect(() => {
     if (!celebration) return;
-    const { title, text, shield, post } = celebration;
-    show(title, text, shield ? { slot: "shield", item: shield } : post ? { slot: "post", item: post } : undefined);
+    const { title, text, shield, post, scene } = celebration;
+    const unlock: Unlock | undefined = shield
+      ? { slot: "shield", item: shield }
+      : post
+        ? { slot: "post", item: post }
+        : scene && { slot: "scene", item: scene };
+    show(title, text, unlock);
   }, [celebration, show]);
-  const { shield, post, lantern, equipShield, equipPost, equipLantern } = useGear(
+  const { shield, post, lantern, scene, equipShield, equipPost, equipLantern, equipScene } = useGear(
     game?.no ?? 0,
     game?.total ?? 0,
     game?.quiet ?? 0,
+    game?.activeMonths ?? 0,
   );
   const showLantern = useCallback(
     (l: Lantern) => show(`${l.name} avattu`, `${quietText(l.required)}.`, { slot: "lantern", item: l }),
@@ -235,6 +241,7 @@ export default function App() {
                   equipShield(null);
                   equipPost(null);
                   equipLantern(null);
+                  equipScene(null);
                   show("Esimerkkidata palautettu", "Muutoksesi poistettiin.");
                 })
               }
@@ -295,6 +302,7 @@ export default function App() {
                   shield={shield}
                   post={post}
                   lantern={lantern}
+                  scene={scene}
                   onShields={openShields}
                 />
                 <InterviewPanel
@@ -354,14 +362,17 @@ export default function App() {
                     freshShield={celebration?.shield?.id}
                     freshPost={celebration?.post?.id}
                     freshLantern={freshLantern?.id}
+                    freshScene={celebration?.scene?.id}
                     weeks={earnedWeeks}
                     today={today}
                     shield={shield}
                     post={post}
                     lantern={lantern}
+                    scene={scene}
                     onShield={equipShield}
                     onPost={equipPost}
                     onLantern={equipLantern}
+                    onScene={equipScene}
                   />
                 )}
               </div>
@@ -477,7 +488,8 @@ export default function App() {
         onEquip={(u) => {
           if (u.slot === "shield") equipShield(u.item.id);
           else if (u.slot === "post") equipPost(u.item.id);
-          else equipLantern(u.item.id);
+          else if (u.slot === "lantern") equipLantern(u.item.id);
+          else equipScene(u.item.id);
           show(`${u.item.name} käytössä`, "Vaihda tai poista käytöstä Varusteissa.");
         }}
       />

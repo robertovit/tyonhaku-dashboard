@@ -128,7 +128,7 @@ describe("feedback for a badge without XP", () => {
   it("keeps the save label and XP when the badge comes with a new application", () => {
     const three = [app("a", "2026-10-05"), app("b", "2026-10-12"), app("c", "2026-10-19")];
     const before = gameState(three, 5, "2026-11-28");
-    const after = gameState([...three, app("d", "2026-11-23")], 5, "2026-11-28");
+    const after = gameState([...three, app("d", "2026-10-26")], 5, "2026-11-28");
     const c = celebrationFor(before, after, "Merkitty haetuksi")!;
     expect(c.title).toBe("Merkitty haetuksi · +10 XP");
     expect(c.text).toContain("Uusi saavutus: Oma tahti");

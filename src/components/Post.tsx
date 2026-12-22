@@ -2,6 +2,7 @@
 // carries in its right hand, on the avatar's own pixel grid. Colors are fixed like the avatar's.
 import type { PostItemId } from "../lib/post";
 import { pixelRects, Sprite } from "./Pixels";
+import { boxesOf } from "./Scene";
 
 const OUTLINE = "#2e2420";
 type Art = { palette: string[]; rows: string[] };
@@ -136,6 +137,11 @@ const HELD: Record<PostItemId, Art> = {
 export function PostPixels({ id }: { id: PostItemId }) {
   const { palette, rows } = HELD[id];
   return pixelRects(rows, palette, 16 - rows[0].length, 16 - rows.length);
+}
+/** The pixels it covers, for the edge drawn against a background. */
+export function postBoxes(id: PostItemId) {
+  const { rows } = HELD[id];
+  return boxesOf(rows, 16 - rows[0].length, 16 - rows.length);
 }
 
 /** The post item's picture in Varusteet. */

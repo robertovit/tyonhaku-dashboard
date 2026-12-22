@@ -7,6 +7,7 @@ import { wentQuiet } from "./lanterns";
 import { weeklySeries } from "./stats";
 import type { Application, StageEvent, Status } from "./model";
 import { newlyUnlockedPost, unlockedTitle, type PostItem } from "./post";
+import { activeMonths, newlyUnlockedScene, type Scene } from "./scenes";
 import { newlyUnlockedShield, type Shield } from "./shields";
 
 export const XP_RULES = {
@@ -105,6 +106,8 @@ export interface GameState {
   tailored: number;
   /** Distinct Monday–Sunday weeks with at least one sent application (any goal, pauses allowed). */
   activeWeeks: number;
+  /** Distinct calendar months with at least one sent application (lib/scenes.ts). */
+  activeMonths: number;
   /** Monday of the latest such week, "" with no applications. */
   lastWeek: string;
   letters: number;
@@ -323,6 +326,7 @@ export function gameState(apps: Application[], goal: number, today: string): Gam
     orgs: new Set(apps.map((a) => a.org.trim().toLowerCase())).size,
     weeks: weekStats(apps, goal, today),
     ...activity(apps),
+    activeMonths: activeMonths(apps),
   };
   const r = XP_RULES;
   const xp =
@@ -398,6 +402,8 @@ export interface Celebration {
   shield?: Shield;
   /** A post item this save unlocked (more sent applications). */
   post?: PostItem;
+  /** A background this save unlocked (a new month); the title names it when no shield or post item opened. */
+  scene?: Scene;
 }
 /**
  * What to celebrate after a save changed the game state; null when nothing was gained. `saved` names what was
@@ -407,12 +413,18 @@ export function celebrationFor(before: GameState, after: GameState, saved = ""):
   const gained = after.xp - before.xp;
   const shield = newlyUnlockedShield(before.no, after.no);
   const post = shield ? undefined : newlyUnlockedPost(before.total, after.total);
+  const scene = newlyUnlockedScene(before.activeMonths, after.activeMonths);
   const newBadges = COLLECTION_BADGES.filter((b) => after.badges.includes(b.id) && !before.badges.includes(b.id));
-  if (gained <= 0 && !shield && !post && !newBadges.length) return null;
+  if (gained <= 0 && !shield && !post && !scene && !newBadges.length) return null;
   // A badge can open without XP (a send date corrected into another week): then the badge is the title.
-  const badgeOnly = gained <= 0 && !shield && !post ? newBadges[0] : undefined;
+  const badgeOnly = gained <= 0 && !shield && !post && !scene ? newBadges[0] : undefined;
   const lines: string[] = [];
   let big = false;
+  const sceneText = scene ? `Uusi tausta: ${scene.name}` : "";
+  if (scene) {
+    if (shield || post) lines.push(sceneText);
+    big = true;
+  }
   if (after.level.n > before.level.n) {
     lines.push(`Taso ${after.level.n}: ${after.level.name}! Uusi varuste: ${avatarItem(after.level.n)}`);
     big = true;
@@ -440,14 +452,17 @@ export function celebrationFor(before: GameState, after: GameState, saved = ""):
       ? `${shield.name} avattu`
       : post
         ? unlockedTitle(post)
-        : badgeOnly
-          ? `Uusi merkki: ${badgeOnly.name}`
-          : [saved, xp].filter(Boolean).join(" · "),
-    text: (shield || post || badgeOnly ? [saved, xp, ...lines] : lines).filter(Boolean).join(" · "),
+        : scene
+          ? sceneText
+          : badgeOnly
+            ? `Uusi merkki: ${badgeOnly.name}`
+            : [saved, xp].filter(Boolean).join(" · "),
+    text: (shield || post || scene || badgeOnly ? [saved, xp, ...lines] : lines).filter(Boolean).join(" · "),
     confetti: rejection || !big ? 0 : interview || after.level.n > before.level.n ? 160 : 90,
     newBadges: newBadges.map((b) => b.id),
     shield,
     post,
+    scene,
   };
 }
 

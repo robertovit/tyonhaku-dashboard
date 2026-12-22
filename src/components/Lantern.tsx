@@ -2,6 +2,7 @@
 // on a staff beside its head, above the shield, on the avatar's own pixel grid. Colors are fixed like the avatar's.
 import type { LanternId } from "../lib/lanterns";
 import { pixelRects, Sprite } from "./Pixels";
+import { boxesOf } from "./Scene";
 
 const OUTLINE = "#2e2420";
 const FLAME = "#e08a2e";
@@ -153,8 +154,8 @@ const ART: Record<LanternId, Art> = {
   },
 };
 
-/** The staff and the light around the lantern, drawn behind the character. */
-export function LanternBack({ id }: { id: LanternId }) {
+/** The staff and the light around the lantern, drawn behind the character; `bright` in front of a background. */
+export function LanternBack({ id, bright = false }: { id: LanternId; bright?: boolean }) {
   const { light, reach, staff } = ART[id];
   const halo = [];
   // three stepped discs around the flame at (1, 2); they may reach outside the avatar's own box
@@ -167,7 +168,15 @@ export function LanternBack({ id }: { id: LanternId }) {
       const w = Math.round(Math.sqrt(Math.max(0, r ** 2 - (y - 2) ** 2)));
       if (w)
         halo.push(
-          <rect key={`${r},${y}`} x={1 - w} y={y} width={2 * w + 1} height={1} fill={light} opacity={opacity} />,
+          <rect
+            key={`${r},${y}`}
+            x={1 - w}
+            y={y}
+            width={2 * w + 1}
+            height={1}
+            fill={light}
+            opacity={bright ? opacity * 2 : opacity}
+          />,
         );
     }
   return (
@@ -177,6 +186,9 @@ export function LanternBack({ id }: { id: LanternId }) {
     </>
   );
 }
+
+/** The pixels the lantern and its staff cover, for the edge drawn against a background. */
+export const lanternBoxes = (id: LanternId) => [...boxesOf(ART[id].held, 0, 0), [1, 7, 1, 9] as const];
 
 /** The lantern itself and its light on the character's hair and cheek. */
 export function LanternPixels({ id }: { id: LanternId }) {
