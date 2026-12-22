@@ -833,89 +833,73 @@ h2[tabindex="-1"]:focus-visible {
 }
 .armory {
   display: flex;
-  flex-wrap: wrap;
-  gap: 20px 28px;
+  gap: 28px;
   align-items: flex-start;
 }
-.preview {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 160px;
-}
-.preview .av-box {
+.armory .av-box {
   width: 160px;
   height: 160px;
   flex-basis: auto;
 }
-.preview .av-box svg {
+.armory .av-box svg {
   width: 144px;
   height: 144px;
 }
-.preview-side {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-.preview-text {
-  margin: 0;
-  display: grid;
-  gap: 0;
-  font-size: 15px;
-}
-.preview-text dt {
-  font-family: var(--font-pix);
-  color: var(--muted);
-  font-size: 13px;
-}
-.preview-text dd {
-  margin: 0 0 6px;
-  font-family: var(--font-pix);
-}
-.armory-main {
-  flex: 1 1 420px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .shield-cards {
+  position: relative;
+  flex: 1;
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
-  gap: 12px;
+  gap: 16px 12px;
+  grid-auto-rows: 1fr;
 }
+/* Every card keeps its size in the layout; the picked one's box (::before) grows into the gaps around it and
+   its content moves up by transforms only, so nothing else on the page moves. */
 .shield-card {
+  --grow: 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+  --lift: -23px;
   min-width: 0;
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 14px 10px 12px;
+  padding: 14px 8px 10px;
   text-align: center;
+  cursor: pointer;
+}
+.shield-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   background: var(--inset);
   border: 2px solid var(--line);
   border-radius: 8px;
-  cursor: pointer;
+  transition:
+    inset var(--grow),
+    background 0.15s;
 }
-.shield-card.locked {
+.shield-card.locked::before {
   background: transparent;
   border-style: dashed;
   border-color: var(--locked);
 }
-.shield-card:hover {
+.shield-card:hover::before {
   border-color: var(--ink);
 }
 .shield-card:has(input:checked) {
+  z-index: 1;
+}
+.shield-card:has(input:checked)::before {
+  inset: -6px -3px -8px;
   border: 3px solid var(--accent-ink);
-  padding: 13px 9px 11px;
   background: var(--sel);
 }
-.shield-card:has(input:focus-visible) {
+.shield-card:has(input:focus-visible)::before {
   outline: 2px solid var(--accent-ink);
   outline-offset: 3px;
 }
@@ -924,6 +908,42 @@ h2[tabindex="-1"]:focus-visible {
   opacity: 0;
   width: 1px;
   height: 1px;
+}
+.shield-card .shield-art {
+  flex: none;
+  transform-origin: 50% 0;
+  transition: transform var(--grow);
+}
+.shield-card .name,
+.shield-card .state {
+  transition:
+    transform var(--grow),
+    opacity 0.12s;
+}
+.shield-card:not(.locked):has(input:checked) .shield-art {
+  transform: translateY(-8px) scale(0.85);
+}
+.shield-card:not(.locked):has(input:checked) .name {
+  transform: translateY(var(--lift));
+}
+.shield-card:not(.locked):has(input:checked) .state {
+  opacity: 0;
+}
+/* the slot's one button, placed on the picked card by useSlidingButton */
+.gear-act {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  font-family: var(--font-pix);
+  font-size: 17px;
+  white-space: nowrap;
+}
+.gear-act:not(.primary) {
+  background: var(--panel);
 }
 .shield-card.new {
   animation: pop 0.6s steps(4) 3;
@@ -953,7 +973,7 @@ h2[tabindex="-1"]:focus-visible {
 }
 .shield-card .state {
   display: inline-flex;
-  flex-wrap: wrap;
+  white-space: nowrap; /* always one line, so wearing an item never changes the card's height */
   justify-content: center;
   align-items: center;
   gap: 0 6px;
@@ -968,27 +988,6 @@ h2[tabindex="-1"]:focus-visible {
   width: 12px;
   height: 12px;
 }
-.shield-card .progress {
-  font-family: var(--font-pix);
-  font-size: 14px;
-}
-.shield-card .picked {
-  font-family: var(--font-pix);
-  font-size: 13px;
-  color: var(--accent-ink);
-}
-.armory-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.armory-actions .btn {
-  justify-content: center;
-}
-.armory-hint {
-  font-size: 14px;
-}
-
 /* ---------- Varusteet: application milestones ---------- */
 .ms-meter {
   margin: -4px 0 16px;
@@ -2196,34 +2195,21 @@ td .hist .timeline {
     padding: 0 10px 12px 32px;
   }
   .armory {
-    gap: 16px;
-  }
-  .preview {
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    flex-direction: column;
     align-items: center;
-    gap: 10px 14px;
+    gap: 20px;
   }
-  .preview .armory-hint {
-    grid-column: 1 / -1;
+  .armory .av-box {
+    width: 128px;
+    height: 128px;
   }
-  .preview .av-box {
-    width: 104px;
-    height: 104px;
-  }
-  .preview .av-box svg {
-    width: 92px;
-    height: 92px;
-  }
-  .armory-main {
-    flex-basis: 100%;
+  .armory .av-box svg {
+    width: 112px;
+    height: 112px;
   }
   .shield-cards {
-    gap: 8px;
-  }
-  .shield-card {
-    padding-inline: 6px;
+    width: 100%;
+    column-gap: 10px;
   }
   .shield-card .state {
     font-size: 13px;
@@ -3012,6 +2998,9 @@ td .when-chip {
 }
 .post-cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.post-cards .shield-card {
+  --lift: -19px;
 }
 .post-cards .shield-art.ms-art {
   width: 84px;

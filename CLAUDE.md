@@ -108,8 +108,10 @@ filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unli
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
 "Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
-"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: preview with "Ota käyttöön" beside it,
-radio cards), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
+"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): two gear slots that work the same way (`Armory`: the character preview, then
+radio cards; the slot's one button, "Ota käyttöön" or "Poista käytöstä", slides to the picked card (`useSlidingButton`),
+which grows into the gaps around it so nothing else moves; no texts explaining what is picked. The owner wants any
+later collection to work the same way, so reuse `Armory`), the shields and the post series, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
 one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has a text search
 over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
