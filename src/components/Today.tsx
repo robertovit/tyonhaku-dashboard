@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type Ref, type RefObject } from "react";
 import { fmtDate } from "../lib/dates";
 import { avatarItem, statusGain, XP_RULES, type GameState } from "../lib/game";
 import { deadlineBadge, inquiryMessage, LONG_WAIT_DAYS, QUIET_DAYS, URGENT_DAYS, waitLabel } from "../lib/labels";
@@ -13,7 +13,7 @@ import type { Followup } from "../lib/stats";
 import { Avatar } from "./Avatar";
 import { PetNow } from "./Pet";
 import { SceneBanner } from "./Scene";
-import { PixelIcon, type IconName } from "./Pixels";
+import { PixelIcon, Sprite, type IconName } from "./Pixels";
 
 /** Day box symbols drawn as pixel icons, so they match the pixel-font numbers. */
 const GLYPHS: Record<string, IconName> = { "!": "bang", "✕": "cross", "∞": "infinity" };
@@ -23,7 +23,8 @@ export { URGENT_DAYS };
 /**
  * Character sheet, kept small: the avatar (a button to Varusteet; the worn items show on it), "Hakija LVL 5" with the
  * envelope and the number of sent applications beside the level, the
- * XP meter to the next level (these in front of the chosen background, like a profile banner) and this week's applications against the goal, which the pencil changes in place.
+ * XP meter to the next level and, beside its text, this week's applications against the goal as envelopes (a tap opens
+ * the goal). The chosen background is behind all of it, like a profile banner.
  */
 export function PlayerPanel({
   game,
@@ -58,6 +59,10 @@ export function PlayerPanel({
     if (L.n > prevLevel.current) setBump(Date.now());
     prevLevel.current = L.n;
   }, [L.n]);
+  const [goalNow, setGoal] = useGoalDraft(goal, onGoal);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const gaugeRef = useRef<HTMLButtonElement>(null);
+  const boxId = useId();
   const missing = L.to - game.xp;
   const sent = game.weeks.thisWeek;
   const worn = [avatarItem(L.n), shield?.name, post?.name, lantern?.name, scene?.name]
@@ -103,12 +108,32 @@ export function PlayerPanel({
             </div>
             {pet && <PetSpot pet={pet} days={game.activeDays} lastDay={game.lastActive} today={today} />}
           </div>
-          <span className="xp-text pix">
-            {missing} XP tasolle {L.n + 1}
-          </span>
+          <div className="xp-row">
+            <span className="xp-text pix">
+              {missing} XP tasolle {L.n + 1}
+            </span>
+            <WeekGauge
+              sent={sent}
+              goal={goalNow}
+              open={goalOpen}
+              boxId={boxId}
+              btnRef={gaugeRef}
+              onToggle={() => setGoalOpen((o) => !o)}
+            />
+          </div>
         </div>
       </div>
-      <WeekGoal sent={sent} goal={goal} canWrite={canWrite} onGoal={onGoal} />
+      {goalOpen && (
+        <GoalBox
+          id={boxId}
+          sent={sent}
+          goal={goalNow}
+          canWrite={canWrite}
+          btnRef={gaugeRef}
+          onChange={setGoal}
+          onClose={() => setGoalOpen(false)}
+        />
+      )}
     </section>
   );
 }
@@ -227,100 +252,173 @@ function XpBar({ pct }: { pct: number }) {
   );
 }
 
-/** "1 / 3 hakemusta tällä viikolla"; the pencil turns the goal into a number field until it is saved or Esc. */
-function WeekGoal({
+// An envelope of the week's goal: "0" the paper, "1" the lines.
+const TO_SEND = ["111111111", "110000011", "101000101", "100101001", "100010001", "100000001", "111111111"];
+const SENT = ["000000000", "010000010", "001000100", "000101000", "000010000", "000000000", "000000000"];
+/** Up to this goal every application of the week is an envelope of its own; above it one envelope and "3/8". */
+const ENVELOPES = 3;
+
+/** The week's applications against the goal, as envelopes that fill up. A tap opens the goal's own small box. */
+function WeekGauge({
   sent,
   goal,
-  canWrite,
-  onGoal,
+  open,
+  boxId,
+  btnRef,
+  onToggle,
 }: {
   sent: number;
   goal: number;
-  canWrite: boolean;
-  onGoal: (n: number) => Promise<void>;
+  open: boolean;
+  boxId: string;
+  btnRef: Ref<HTMLButtonElement>;
+  onToggle: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(String(goal));
-  const [saving, setSaving] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const penRef = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
-  useEffect(() => {
-    if (editing) inputRef.current?.select();
-    else if (refocus.current) penRef.current?.focus();
-    refocus.current = false;
-  }, [editing]);
-  const close = () => {
-    refocus.current = true;
-    setEditing(false);
-  };
-  const v = Math.round(Number(draft));
-  const valid = draft !== "" && v >= 1 && v <= 50;
-  const save = async () => {
-    if (!valid) return;
-    if (v === goal) return close();
-    setSaving(true);
-    try {
-      await onGoal(v);
-      close();
-    } finally {
-      setSaving(false);
-    }
-  };
-  if (editing)
-    return (
-      <form
-        className="player-foot goalin"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <label htmlFor="goalInput">Tavoite / vko</label>
-        <input
-          id="goalInput"
-          ref={inputRef}
-          type="number"
-          min={1}
-          max={50}
-          inputMode="numeric"
-          value={draft}
-          aria-invalid={!valid || undefined}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), close())}
-        />
-        <button type="submit" className="linkbtn" disabled={saving || !valid}>
-          {saving ? "Tallennetaan…" : "Tallenna"}
-        </button>
-        <button type="button" className="linkbtn" disabled={saving} onClick={close}>
-          Peru
-        </button>
-      </form>
-    );
+  const [before] = useState(sent); // only an envelope sent while the card is in view pops in
+  const envelope = (i: number, on: boolean) => (
+    <span key={`${i}${on}`} className={on && sent > before && i >= before ? "got" : undefined}>
+      <Sprite
+        className="week-env"
+        rows={on ? SENT : TO_SEND}
+        palette={on ? ["var(--accent)", "#141915"] : ["var(--xp-well)", "#a9b5ac"]}
+      />
+    </span>
+  );
+  const met = sent >= goal;
   return (
-    <p className="player-foot">
-      <span>
+    <button
+      type="button"
+      ref={btnRef}
+      className={`week-gauge pix${met ? " met" : ""}`}
+      aria-label={`${sent} / ${goal} hakemusta tällä viikolla. Viikkotavoite`}
+      title="Viikkotavoite"
+      aria-expanded={open}
+      aria-controls={open ? boxId : undefined}
+      onClick={onToggle}
+    >
+      {goal <= ENVELOPES ? (
+        <>
+          {Array.from({ length: goal }, (_, i) => envelope(i, i < sent))}
+          {sent > goal && <span>+{sent - goal}</span>}
+        </>
+      ) : (
+        <>
+          {envelope(0, met)}
+          <span>
+            {sent}/{goal}
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+const GOAL_MAX = 50;
+/** A burst of taps on − and + is saved once, this long after the last one. */
+const GOAL_SAVE_MS = 600;
+
+/** The goal as it is being changed: shown at once, saved after the last tap (or when the card goes away). */
+function useGoalDraft(goal: number, onGoal: (n: number) => Promise<void>) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const waiting = useRef<{ n: number; timer: number } | null>(null);
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const save = useRef(onGoal);
+  useEffect(() => {
+    save.current = onGoal;
+  });
+  const flush = useCallback(() => {
+    const w = waiting.current;
+    if (!w) return;
+    clearTimeout(w.timer);
+    waiting.current = null;
+    // one at a time, so the last choice is also the last one to reach the server
+    saving.current = saving.current
+      .then(() => save.current(w.n))
+      .catch(() => {}) // App has told about it; the stored goal comes back below
+      .then(() => {
+        if (!waiting.current) setDraft((d) => (d === w.n ? null : d));
+      });
+  }, []);
+  useEffect(() => flush, [flush]);
+  const change = (n: number) => {
+    setDraft(n);
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    waiting.current = { n, timer: window.setTimeout(flush, GOAL_SAVE_MS) };
+  };
+  return [draft ?? goal, change] as const;
+}
+
+/** "6 / 2 hakemusta tällä viikolla" in words, and − and + for the goal. */
+function GoalBox({
+  id,
+  sent,
+  goal,
+  canWrite,
+  btnRef,
+  onChange,
+  onClose,
+}: {
+  id: string;
+  sent: number;
+  goal: number;
+  canWrite: boolean;
+  btnRef: RefObject<HTMLButtonElement | null>;
+  onChange: (n: number) => void;
+  onClose: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!boxRef.current?.contains(t) && !btnRef.current?.contains(t)) close.current();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close.current();
+      btnRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [btnRef]);
+  // aria-disabled instead of disabled: at 1 or 50 the focus stays on the button
+  const step = (by: 1 | -1, label: string) => {
+    const off = goal + by < 1 || goal + by > GOAL_MAX;
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-disabled={off || undefined}
+        onClick={() => !off && onChange(goal + by)}
+      >
+        {by < 0 ? "−" : "+"}
+      </button>
+    );
+  };
+  return (
+    <div className="goal-box" id={id} ref={boxRef} role="group" aria-label="Viikkotavoite">
+      <p>
         <b className="pix">
           {sent} / {goal}
         </b>{" "}
         {goal === 1 ? "hakemus" : "hakemusta"} tällä viikolla
-      </span>
+      </p>
       {canWrite && (
-        <button
-          type="button"
-          ref={penRef}
-          className="icon-btn"
-          aria-label={`Muuta viikkotavoitetta (nyt ${goal})`}
-          title="Muuta viikkotavoitetta"
-          onClick={() => {
-            setDraft(String(goal));
-            setEditing(true);
-          }}
-        >
-          <PixelIcon name="pencil" />
-        </button>
+        <div className="goal-step">
+          <span>Tavoite / vko</span>
+          {step(-1, "Pienennä viikkotavoitetta")}
+          <output className="pix">{goal}</output>
+          {step(1, "Suurenna viikkotavoitetta")}
+        </div>
       )}
-    </p>
+    </div>
   );
 }
 
