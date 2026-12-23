@@ -768,8 +768,8 @@ export const TODOS_SHOWN = 3;
 /**
  * Saved places not applied for yet, soonest deadline first, three at a time: marking one applied lifts the next into
  * view. A row is the day box (days left), employer and role, and on a wide screen the deadline; it opens like the
- * follow-ups, with the links as framed buttons on the left and "Merkitse haetuksi" / "Muokkaa" / a red "Poista" (pressed
- * twice, "Vahvista poisto") on the right. The XP shows after the save.
+ * follow-ups, with the links as framed buttons on the left and "Merkitse haetuksi" / "Muokkaa" / a red trash can (pressed
+ * twice: it grows to "Vahvista poisto" over its neighbor, so nothing moves) on the right. The XP shows after the save.
  */
 export function TodoPanel({
   items,
@@ -865,7 +865,7 @@ export function TodoPanel({
                     </span>
                   )}
                   {canWrite ? (
-                    <div className="q-actions">
+                    <div className="q-actions todo-actions">
                       <button
                         type="button"
                         className="btn sel"
@@ -877,19 +877,23 @@ export function TodoPanel({
                       <button type="button" className="btn" onClick={() => onEdit(app)}>
                         Muokkaa
                       </button>
-                      <button
-                        type="button"
-                        className={`btn danger end${confirm === app.id ? " confirm" : ""}`}
-                        disabled={busy}
-                        onClick={() => {
-                          if (confirm !== app.id) return setConfirm(app.id);
-                          setConfirm(null);
-                          void run(app.id, () => onDelete(app));
-                        }}
-                        onBlur={() => setConfirm((c) => (c === app.id ? null : c))}
-                      >
-                        {confirm === app.id ? "Vahvista poisto" : "Poista"}
-                      </button>
+                      <span className="end trash">
+                        <button
+                          type="button"
+                          className={`btn danger${confirm === app.id ? " confirm" : ""}`}
+                          aria-label={confirm === app.id ? undefined : "Poista"}
+                          title={confirm === app.id ? undefined : "Poista"}
+                          disabled={busy}
+                          onClick={() => {
+                            if (confirm !== app.id) return setConfirm(app.id);
+                            setConfirm(null);
+                            void run(app.id, () => onDelete(app));
+                          }}
+                          onBlur={() => setConfirm((c) => (c === app.id ? null : c))}
+                        >
+                          {confirm === app.id ? "Vahvista poisto" : <PixelIcon name="trash" />}
+                        </button>
+                      </span>
                     </div>
                   ) : (
                     <span className="sub">Vain luku</span>
