@@ -557,11 +557,69 @@ input[type="radio"] {
 /* ---------- Tänään: player ---------- */
 .player {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 22px;
+}
+.player-top {
+  display: grid;
   grid-template-columns: auto minmax(0, 440px);
   justify-content: start;
-  gap: 14px 20px;
+  gap: 20px;
   align-items: center;
-  padding: 18px 22px;
+}
+/* The chosen background as a banner from edge to edge, just inside the frame's own line. It is as dark in both themes,
+   so what is on it keeps the dark theme's colors, with a dark edge around the text like the character's. */
+.player-top.on-scene {
+  --ink: #eef0e8;
+  --ink-strong: #ffffff;
+  --muted: #eef0e8;
+  --accent: #c8f169;
+  --accent-ink: #c8f169;
+  --frame: #eef0e8;
+  --xp-well: #141915;
+  --xp-off: #2b4632;
+  --xp-shade: #9fcb3f;
+  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  margin: -15px -19px 0;
+  padding: 19px 19px 14px;
+  border-bottom: 2px solid var(--line);
+  text-shadow:
+    1.5px 0 #0d110e,
+    -1.5px 0 #0d110e,
+    0 1.5px #0d110e,
+    0 -1.5px #0d110e,
+    1px 1px #0d110e,
+    -1px 1px #0d110e,
+    1px -1px #0d110e,
+    -1px -1px #0d110e;
+}
+.on-scene .player-sent .pxicon,
+.on-scene .pet {
+  filter: drop-shadow(1px 0 #0d110e) drop-shadow(-1px 0 #0d110e) drop-shadow(0 1px #0d110e) drop-shadow(0 -1px #0d110e);
+}
+.on-scene + .player-foot {
+  border-top: 0;
+  padding-top: 0;
+}
+.scene-banner {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: #141915;
+}
+/* SCALE in Scene.tsx; more specific than the avatar's own size rules */
+.scene-banner.scene-banner.scene-banner svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1020px;
+  height: 180px;
+  animation: none;
 }
 .av-box {
   width: 128px;
@@ -606,6 +664,20 @@ input[type="radio"] {
   height: 92px;
 }
 .player .av-box:hover {
+  border-color: var(--accent);
+}
+/* on the banner the character stands on the scene's floor, without a box of its own */
+.player .on-scene .av-box {
+  align-self: end;
+  background: none;
+  border-color: transparent;
+  overflow: visible;
+}
+.player .on-scene .av-box svg {
+  width: 100%;
+  height: 100%;
+}
+.player .on-scene .av-box:hover {
   border-color: var(--accent);
 }
 .av-box.up svg {
@@ -686,7 +758,7 @@ input[type="radio"] {
   font-size: 15px;
 }
 .player-foot {
-  grid-column: 1 / -1;
+  max-width: 564px;
   margin: 0;
   padding-top: 8px;
   border-top: 2px solid var(--line);
@@ -2204,8 +2276,16 @@ td .hist .timeline {
     display: inline;
   }
   .player {
-    gap: 12px 14px;
+    gap: 12px;
     padding: 14px 16px;
+  }
+  .player-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+  }
+  .player-top.on-scene {
+    margin: -11px -13px 0;
+    padding: 15px 13px 12px;
   }
   .player .av-box {
     width: 84px;
@@ -2214,9 +2294,6 @@ td .hist .timeline {
   .player .av-box svg {
     width: 72px;
     height: 72px;
-  }
-  .player {
-    grid-template-columns: auto minmax(0, 1fr);
   }
   .player .player-title {
     font-size: 22px;
@@ -3561,4 +3638,24 @@ td .when-chip {
   .pet-spot .hop {
     animation: none;
   }
+}
+
+/* ---------- Varusteet: a background is previewed as the banner it is on Tänään ---------- */
+.armory.banner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+.armory.banner .av-box {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 140px;
+  justify-content: flex-start;
+  align-items: flex-end;
+  padding: 0 17px 12px;
+}
+.armory.banner .av-box > svg {
+  width: 104px;
+  height: 104px;
 }

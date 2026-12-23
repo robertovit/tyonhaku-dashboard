@@ -12,6 +12,7 @@ import type { Shield } from "../lib/shields";
 import type { Followup } from "../lib/stats";
 import { Avatar } from "./Avatar";
 import { PetNow } from "./Pet";
+import { SceneBanner } from "./Scene";
 import { PixelIcon, type IconName } from "./Pixels";
 
 /** Day box symbols drawn as pixel icons, so they match the pixel-font numbers. */
@@ -22,7 +23,7 @@ export { URGENT_DAYS };
 /**
  * Character sheet, kept small: the avatar (a button to Varusteet; the worn items show on it), "Hakija LVL 5" with the
  * envelope and the number of sent applications beside the level, the
- * XP meter to the next level and this week's applications against the goal, which the pencil changes in place.
+ * XP meter to the next level (these in front of the chosen background, like a profile banner) and this week's applications against the goal, which the pencil changes in place.
  */
 export function PlayerPanel({
   game,
@@ -65,44 +66,47 @@ export function PlayerPanel({
     .toLowerCase();
   return (
     <section className="frame player" aria-labelledby="playerH">
-      <button
-        type="button"
-        className={`av-box${bump ? " up" : ""}`}
-        key={bump}
-        aria-label={`Hahmo tasolla ${L.n}: ${worn}. Avaa varusteet`}
-        title="Varusteet"
-        onClick={onShields}
-      >
-        <Avatar level={L.n} shield={shield?.id} post={post?.id} lantern={lantern?.id} scene={scene?.id} />
-      </button>
-      <div className="player-main">
-        <h2 id="playerH" className="player-title">
-          Hakija{" "}
-          <span className="player-stats">
-            <span className="lvl">LVL {L.n}</span>
-            <span className="player-sent pix" title="Hakemuksia yhteensä">
-              <PixelIcon name="mail" />
-              <span className="sr-only">Hakemuksia yhteensä</span> {game.total}
+      <div className={`player-top${scene ? " on-scene" : ""}`}>
+        {scene && <SceneBanner id={scene.id} />}
+        <button
+          type="button"
+          className={`av-box${bump ? " up" : ""}`}
+          key={bump}
+          aria-label={`Hahmo tasolla ${L.n}: ${worn}. Avaa varusteet`}
+          title="Varusteet"
+          onClick={onShields}
+        >
+          <Avatar level={L.n} shield={shield?.id} post={post?.id} lantern={lantern?.id} onScene={!!scene} />
+        </button>
+        <div className="player-main">
+          <h2 id="playerH" className="player-title">
+            Hakija{" "}
+            <span className="player-stats">
+              <span className="lvl">LVL {L.n}</span>
+              <span className="player-sent pix" title="Hakemuksia yhteensä">
+                <PixelIcon name="mail" />
+                <span className="sr-only">Hakemuksia yhteensä</span> {game.total}
+              </span>
             </span>
-          </span>
-        </h2>
-        <div className="xpbar-wrap">
-          <div
-            className="xpbar"
-            role="progressbar"
-            aria-label={`Taso ${L.n}, ${L.name}, ${game.xp} XP`}
-            aria-valuemin={L.from}
-            aria-valuemax={L.to}
-            aria-valuenow={game.xp}
-            aria-valuetext={`${missing} XP tasolle ${L.n + 1}`}
-          >
-            <XpBar pct={pct} />
+          </h2>
+          <div className="xpbar-wrap">
+            <div
+              className="xpbar"
+              role="progressbar"
+              aria-label={`Taso ${L.n}, ${L.name}, ${game.xp} XP`}
+              aria-valuemin={L.from}
+              aria-valuemax={L.to}
+              aria-valuenow={game.xp}
+              aria-valuetext={`${missing} XP tasolle ${L.n + 1}`}
+            >
+              <XpBar pct={pct} />
+            </div>
+            {pet && <PetSpot pet={pet} days={game.activeDays} lastDay={game.lastActive} today={today} />}
           </div>
-          {pet && <PetSpot pet={pet} days={game.activeDays} lastDay={game.lastActive} today={today} />}
+          <span className="xp-text pix">
+            {missing} XP tasolle {L.n + 1}
+          </span>
         </div>
-        <span className="xp-text pix">
-          {missing} XP tasolle {L.n + 1}
-        </span>
       </div>
       <WeekGoal sent={sent} goal={goal} canWrite={canWrite} onGoal={onGoal} />
     </section>

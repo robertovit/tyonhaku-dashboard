@@ -145,9 +145,13 @@ turns lime once earned, and the summary counts "XP-kohdat 1 / 2" (not for a save
 a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyboard.
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
 (left arm), carry an earned post item (right hand, `Post.tsx`) and an earned lantern (`Lantern.tsx`: on a staff
-beside the head, above the shield, with a halo that grows by lantern, so all three show at once) in front of an
-earned background (`Scene.tsx`: 40×40 half-size pixels filling the box; a dark half-pixel edge (`SceneEdge`) and a
-brighter lantern halo keep the character apart from it); the app icons are drawn from it without one. The level shows
+beside the head, above the shield, with a halo that grows by lantern, so all three show at once); the app icons are drawn from it.
+An earned background (`Scene.tsx`) is a banner behind the whole profile part of the Tänään card, from the frame's edge to
+the line above the weekly goal (`.player-top.on-scene`, `SceneBanner`; not inside the avatar's box, which the owner found too
+cramped). The scenes are 340×60 pixels at a fixed 3 CSS px, shown from the bottom left, with the main sight (`FOCUS`, also the
+card picture in Varusteet) right of the name so a phone shows it. In front of it the character has no box but a dark
+half-pixel edge (`SceneEdge`) and a brighter lantern halo, and the text keeps the dark theme's colors with a dark edge. In
+Varusteet only the Taustat preview shows it, as the same banner above the cards. The level shows
 as "LVL 4"; a level-up toast names the new item.
 
 ## Data model

@@ -19,7 +19,7 @@ import { LanternIcon } from "./Lantern";
 import { PetNow, PetSprite } from "./Pet";
 import { PixelIcon } from "./Pixels";
 import { PostIcon } from "./Post";
-import { SceneIcon } from "./Scene";
+import { SceneBanner, SceneIcon } from "./Scene";
 import { ShieldIcon } from "./Shield";
 
 /** "Ansaittu vko 37", "Ansaittu vko 53/2026" (another year) or "Ansaittu tällä viikolla". */
@@ -99,7 +99,7 @@ export function GearView({
         fresh={freshShield}
         onEquip={onShield}
         art={(id) => <ShieldIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} lantern={lantern?.id} scene={scene?.id} />}
+        avatar={(id) => <Avatar level={L} shield={id} post={post?.id} lantern={lantern?.id} />}
         need={rejectionsText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -123,7 +123,7 @@ export function GearView({
         fresh={freshPost}
         onEquip={onPost}
         art={(id) => <PostIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} lantern={lantern?.id} scene={scene?.id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={id} lantern={lantern?.id} />}
         need={(n) => sentText(n)}
         earnedAs={(it) => earnedText(weeks[(it as PostItem).milestone], today)}
         level={L}
@@ -151,7 +151,7 @@ export function GearView({
         fresh={freshLantern}
         onEquip={onLantern}
         art={(id) => <LanternIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={id} scene={scene?.id} />}
+        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={id} />}
         need={quietText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -179,7 +179,12 @@ export function GearView({
         fresh={freshScene}
         onEquip={onScene}
         art={(id) => <SceneIcon id={id} />}
-        avatar={(id) => <Avatar level={L} shield={shield?.id} post={post?.id} lantern={lantern?.id} scene={id} />}
+        avatar={(id) => (
+          <>
+            {id && <SceneBanner id={id} />}
+            <Avatar level={L} shield={shield?.id} post={post?.id} lantern={lantern?.id} onScene={!!id} />
+          </>
+        )}
         need={monthsText}
         earnedAs={() => "Ansaittu"}
         level={L}
@@ -293,7 +298,8 @@ function useSlidingButton(pickedId: string, on: boolean) {
 }
 
 /**
- * One gear slot, and the pattern for any later collection: the character preview, then the items as radio cards.
+ * One gear slot, and the pattern for any later collection: the character preview (a background as the banner it is on
+ * Tänään, above the cards), then the items as radio cards.
  * The picked card grows into the gaps around it and carries the slot's one button, "Ota käyttöön" or "Poista
  * käytöstä" depending on whether that item is worn; the worn one shows a check and "Käytössä", a locked one a
  * lock and its progress. The choice is stored by the item's id, never its name.
@@ -350,7 +356,7 @@ function Armory<T extends Item>({
         <span className="sub">{sub}</span>
       </div>
       {meter}
-      <div className="armory">
+      <div className={`armory${slot === "scene" ? " banner" : ""}`}>
         <div
           className="av-box"
           role="img"
