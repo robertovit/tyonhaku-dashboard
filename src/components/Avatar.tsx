@@ -3,15 +3,14 @@
 // A shield earned from rejections (lib/shields.ts) can be worn on the left arm, in front of everything else, and
 // a post item earned from sent applications (lib/post.ts) carried in the right hand. A lantern earned from silence
 // (lib/lanterns.ts) is carried on a staff beside the head, so all three show at once.
-// A background (lib/scenes.ts) fills the box behind it all; a dark edge then keeps the character apart from it.
+// In front of a background (`onScene`, components/Scene.tsx) a dark edge keeps the character apart from it.
 // Colors are fixed so the character looks the same in both themes.
 import type { LanternId } from "../lib/lanterns";
 import type { PostItemId } from "../lib/post";
-import type { SceneId } from "../lib/scenes";
 import type { ShieldId } from "../lib/shields";
 import { LanternBack, lanternBoxes, LanternPixels } from "./Lantern";
 import { postBoxes, PostPixels } from "./Post";
-import { SceneBack, SceneEdge } from "./Scene";
+import { SceneEdge } from "./Scene";
 import { shieldBoxes, ShieldPixels } from "./Shield";
 
 type Px = [x: number, y: number, w: number, h: number, fill: string, opacity?: number];
@@ -37,13 +36,13 @@ export function Avatar({
   shield,
   post,
   lantern,
-  scene,
+  onScene = false,
 }: {
   level: number;
   shield?: ShieldId;
   post?: PostItemId;
   lantern?: LanternId;
-  scene?: SceneId;
+  onScene?: boolean;
 }) {
   const n = Math.max(1, level);
   const suit = n >= 4;
@@ -104,10 +103,9 @@ export function Avatar({
     );
   return (
     <svg viewBox="0 -1 16 17" shapeRendering="crispEdges" aria-hidden="true">
-      {scene && <SceneBack id={scene} />}
       {rects(px.slice(0, behind))}
-      {lantern && <LanternBack id={lantern} bright={!!scene} />}
-      {scene && (
+      {lantern && <LanternBack id={lantern} bright={onScene} />}
+      {onScene && (
         <SceneEdge
           boxes={[
             // all but the golden glow
