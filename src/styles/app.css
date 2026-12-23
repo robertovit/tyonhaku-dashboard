@@ -37,6 +37,7 @@
   --xp-well: #141915; /* XP bar: its inside; then the empty blocks and the lower half of a filled one */
   --xp-off: #2b4632;
   --xp-shade: #9fcb3f;
+  --spark: #fff7c2; /* the week's goal is met */
   --font-pix: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-body: "M PLUS Rounded 1c", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
@@ -75,6 +76,7 @@
     --xp-well: #1d2822;
     --xp-off: #2b4632;
     --xp-shade: #8cb82e;
+    --spark: #c98a12;
     color-scheme: light;
   }
 }
@@ -556,6 +558,7 @@ input[type="radio"] {
 
 /* ---------- Tänään: player ---------- */
 .player {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
@@ -580,12 +583,12 @@ input[type="radio"] {
   --xp-well: #141915;
   --xp-off: #2b4632;
   --xp-shade: #9fcb3f;
+  --spark: #fff7c2;
   color: var(--ink);
   position: relative;
   isolation: isolate;
-  margin: -15px -19px 0;
+  margin: -15px -19px;
   padding: 19px 19px 14px;
-  border-bottom: 2px solid var(--line);
   text-shadow:
     1.5px 0 #0d110e,
     -1.5px 0 #0d110e,
@@ -597,19 +600,16 @@ input[type="radio"] {
     -1px -1px #0d110e;
 }
 .on-scene .player-sent .pxicon,
+.on-scene .week-env,
 .on-scene .pet {
   filter: drop-shadow(1px 0 #0d110e) drop-shadow(-1px 0 #0d110e) drop-shadow(0 1px #0d110e) drop-shadow(0 -1px #0d110e);
-}
-.on-scene + .player-foot {
-  border-top: 0;
-  padding-top: 0;
 }
 .scene-banner {
   position: absolute;
   z-index: -1;
   inset: 0;
   overflow: hidden;
-  border-radius: 4px 4px 0 0;
+  border-radius: 4px;
   background: #141915;
 }
 /* SCALE in Scene.tsx; more specific than the avatar's own size rules */
@@ -757,31 +757,160 @@ input[type="radio"] {
 .xp-text {
   font-size: 15px;
 }
-.player-foot {
-  max-width: 564px;
-  margin: 0;
-  padding-top: 8px;
-  border-top: 2px solid var(--line);
+/* the week's goal at the right end of the XP text: envelopes that fill up */
+.xp-row {
   display: flex;
   align-items: center;
-  gap: 4px 8px;
-  flex-wrap: wrap;
-  font-size: 15px;
-  min-height: 44px;
+  justify-content: space-between;
+  gap: 4px;
+  white-space: nowrap;
 }
-.player-foot b {
+.week-gauge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--ink-strong);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.week-gauge::after {
+  content: ""; /* a finger-sized target, without making the row taller */
+  position: absolute;
+  inset: -13px -10px;
+}
+.week-gauge:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.week-gauge.met {
+  color: var(--accent-ink);
+}
+.week-env {
+  display: block;
+  width: 23px;
+  height: 18px;
+}
+.week-gauge .got {
+  animation: got 0.35s steps(5);
+}
+@keyframes got {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+}
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sparks i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  opacity: 0;
+  background:
+    linear-gradient(var(--spark), var(--spark)) 50% / 2px 100% no-repeat,
+    linear-gradient(var(--spark), var(--spark)) 50% / 100% 2px no-repeat;
+  animation: spark 0.6s steps(1) 2 both;
+}
+.sparks .idle {
+  left: calc(100% - 2px);
+  top: -6px;
+  animation: twinkle 6s steps(1) 2s infinite;
+}
+@keyframes spark {
+  0%,
+  80% {
+    opacity: 1;
+    transform: scale(0.34);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.67);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+  }
+  90%,
+  97% {
+    opacity: 1;
+    transform: scale(0.34);
+  }
+  93% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.goal-box {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% - 6px);
+  left: min(338px, calc(100% - 270px)); /* ends where the XP bar does */
+  width: 248px;
+  padding: 12px 8px 6px 14px;
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 3px var(--frame-gap),
+    0 8px 24px var(--backdrop);
+  font-size: 15px;
+}
+.goal-box p {
+  margin: 0;
+}
+.goal-box b {
   font-weight: 400;
   font-size: 18px;
   color: var(--ink-strong);
 }
-.goalin label {
-  color: var(--muted);
+.goal-step {
+  display: grid;
+  grid-template-columns: 1fr 44px 28px 44px;
+  align-items: center;
+  text-align: center;
 }
-.goalin input {
-  width: 72px;
+.goal-step > span {
+  text-align: left;
+}
+.goal-step output {
+  font-size: 20px;
+}
+.goal-step button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-family: var(--font-pix);
-  font-size: 18px;
-  padding: 0 10px;
+  font-size: 22px;
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.goal-step button[aria-disabled] {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
 }
 .icon-btn {
   background: none;
@@ -2284,8 +2413,19 @@ td .hist .timeline {
     gap: 14px;
   }
   .player-top.on-scene {
-    margin: -11px -13px 0;
+    margin: -11px -13px;
     padding: 15px 13px 12px;
+  }
+  .week-gauge {
+    gap: 3px;
+  }
+  .week-env {
+    width: 18px;
+    height: 14px;
+  }
+  .goal-box {
+    left: auto;
+    right: 12px;
   }
   .player .av-box {
     width: 84px;
