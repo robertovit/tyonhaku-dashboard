@@ -104,8 +104,9 @@ gets marked applied or deleted), open deadlines soonest first, a continuous sear
 `CONTINUOUS_SORT_DAYS` (7), then a deadline in unreadable words; a row is the day box from `deadlineBadge` ("3 pv",
 lime within `URGENT_DAYS`; "! 1 pv" / "! tänään" in `--alert` amber within `LAST_DAYS`; a red cross "päättyi"; the !, ✕ and ∞ are pixel icons (`GLYPHS` in Today.tsx) and every day box is in the pixel font;
 "∞ jatkuva", "∞ avoin" for an open application; "– ei pvm" for unreadable words), employer and role, the deadline on a wide screen, and opens like the follow-ups with the links as
-framed buttons on the left ("Ilmoitus ↗", "2. linkki ↗"), "Merkitse haetuksi", "Muokkaa" and a red "Poista" at the
-right edge, pressed twice ("Vahvista poisto") like in the edit dialog) and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
+framed buttons on the left ("Ilmoitus ↗", "2. linkki ↗"), "Merkitse haetuksi", "Muokkaa" and a red pixel trash can at the
+right edge, pressed twice like in the edit dialog (it grows to "Vahvista poisto" in place of "Muokkaa", so nothing moves);
+on a phone the links fill one row and the actions the next) and "Seurattavat haut" (no subtitle; the longest wait first, three first; the same row with a warm day box of days waited,
 filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unlikely; the grey box alone says so, with no date
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
