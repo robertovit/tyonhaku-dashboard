@@ -308,6 +308,7 @@ export default function App() {
                   goal={goal}
                   canWrite={canWrite}
                   onGoal={(n) => guard(() => store!.setGoal(n))}
+                  settled={!pending && !edit && !statusFor && !applyFor}
                   shield={shield}
                   post={post}
                   lantern={lantern}

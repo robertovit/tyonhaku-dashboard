@@ -93,7 +93,11 @@ The open view is in the URL hash (`#varusteet`; `useView` pushes history entries
 There is no top bar (the page's h1 is visually hidden). Tänään: a small character card (the avatar is a button to
 Varusteet, its worn items say the rest; "Hakija LVL 4" with the pixel envelope and the number of sent applications
 (`GameState.total`) beside the level; the
-pixel XP bar `XpBar` with "243 XP tasolle 5"; "2 / 3 hakemusta tällä viikolla", whose pencil edits the goal in place;
+pixel XP bar `XpBar` with "243 XP tasolle 5", and at the right end of that row the week's goal as envelopes (`WeekGauge`): one per application, lime
+once sent, "+4" beyond the goal, and one envelope with "3/8" when the goal is over `ENVELOPES` (3). A tap opens a small box
+with "6 / 2 hakemusta tällä viikolla" and − / + for the goal (`useGoalDraft`: shown at once, a burst of taps saved once).
+Meeting the goal gives a few pixel sparks once the save is through and the dialog closed (`settled`), then a twinkle every
+6 s for the rest of the week;
 the streak is in Tilastot's Viikot subtitle), "Tulevat haastattelut" (only once there is one; three first, then
 "Näytä kaikki"; a row is a calendar leaf from `interviewLeaf` ("MA" / "TÄNÄÄN" in lime / a dashed "OLI" over "7.12."),
 the employer and, on a phone, "klo 10.00 · role" under it, on a wide screen the time on the right; it opens "Siirrä"
@@ -147,8 +151,8 @@ a sticky save row; `main.tsx` keeps `--vvh` at the visible height above the keyb
 The avatar is a 16×16 pixel character (`Avatar.tsx`) that gains an item per level and can wear an earned shield
 (left arm), carry an earned post item (right hand, `Post.tsx`) and an earned lantern (`Lantern.tsx`: on a staff
 beside the head, above the shield, with a halo that grows by lantern, so all three show at once); the app icons are drawn from it.
-An earned background (`Scene.tsx`) is a banner behind the whole profile part of the Tänään card, from the frame's edge to
-the line above the weekly goal (`.player-top.on-scene`, `SceneBanner`; not inside the avatar's box, which the owner found too
+An earned background (`Scene.tsx`) is a banner behind the whole profile part of the Tänään card, from edge to
+edge of the frame (`.player-top.on-scene`, `SceneBanner`; not inside the avatar's box, which the owner found too
 cramped). The scenes are 340×60 pixels at a fixed 3 CSS px, shown from the bottom left, with the main sight (`FOCUS`, also the
 card picture in Varusteet) right of the name so a phone shows it. In front of it the character has no box but a dark
 half-pixel edge (`SceneEdge`) and a brighter lantern halo, and the text keeps the dark theme's colors with a dark edge. In

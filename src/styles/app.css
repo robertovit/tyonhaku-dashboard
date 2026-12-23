@@ -37,6 +37,7 @@
   --xp-well: #141915; /* XP bar: its inside; then the empty blocks and the lower half of a filled one */
   --xp-off: #2b4632;
   --xp-shade: #9fcb3f;
+  --spark: #fff7c2; /* the week's goal is met */
   --font-pix: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-body: "M PLUS Rounded 1c", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
@@ -75,6 +76,7 @@
     --xp-well: #1d2822;
     --xp-off: #2b4632;
     --xp-shade: #8cb82e;
+    --spark: #c98a12;
     color-scheme: light;
   }
 }
@@ -581,6 +583,7 @@ input[type="radio"] {
   --xp-well: #141915;
   --xp-off: #2b4632;
   --xp-shade: #9fcb3f;
+  --spark: #fff7c2;
   color: var(--ink);
   position: relative;
   isolation: isolate;
@@ -802,6 +805,61 @@ input[type="radio"] {
   }
   60% {
     transform: scale(1.35);
+  }
+}
+.sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sparks i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  opacity: 0;
+  background:
+    linear-gradient(var(--spark), var(--spark)) 50% / 2px 100% no-repeat,
+    linear-gradient(var(--spark), var(--spark)) 50% / 100% 2px no-repeat;
+  animation: spark 0.6s steps(1) 2 both;
+}
+.sparks .idle {
+  left: calc(100% - 2px);
+  top: -6px;
+  animation: twinkle 6s steps(1) 2s infinite;
+}
+@keyframes spark {
+  0%,
+  80% {
+    opacity: 1;
+    transform: scale(0.34);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.67);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+  }
+  90%,
+  97% {
+    opacity: 1;
+    transform: scale(0.34);
+  }
+  93% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
   }
 }
 .goal-box {

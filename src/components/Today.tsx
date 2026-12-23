@@ -31,6 +31,7 @@ export function PlayerPanel({
   goal,
   canWrite,
   onGoal,
+  settled,
   shield,
   post,
   lantern,
@@ -43,6 +44,8 @@ export function PlayerPanel({
   goal: number;
   canWrite: boolean;
   onGoal: (n: number) => Promise<void>;
+  /** No save on its way and no dialog open: the time to show a new envelope and the sparks. */
+  settled: boolean;
   shield: Shield | undefined;
   post: PostItem | undefined;
   lantern: Lantern | undefined;
@@ -64,7 +67,8 @@ export function PlayerPanel({
   const gaugeRef = useRef<HTMLButtonElement>(null);
   const boxId = useId();
   const missing = L.to - game.xp;
-  const sent = game.weeks.thisWeek;
+  const [sent, setSent] = useState(game.weeks.thisWeek);
+  if (settled && sent !== game.weeks.thisWeek) setSent(game.weeks.thisWeek);
   const worn = [avatarItem(L.n), shield?.name, post?.name, lantern?.name, scene?.name]
     .filter(Boolean)
     .join(", ")
@@ -258,6 +262,37 @@ const SENT = ["000000000", "010000010", "001000100", "000101000", "000010000", "
 /** Up to this goal every application of the week is an envelope of its own; above it one envelope and "3/8". */
 const ENVELOPES = 3;
 
+// Where the sparks are around the envelopes: left (%), top (px) and their turn.
+const SPARKS = [
+  [-5, -6, 0],
+  [30, -8, 2],
+  [62, -7, 4],
+  [100, -5, 1],
+  [78, 14, 3],
+  [14, 15, 5],
+];
+
+/** The goal is met: a handful of pixel sparks once, if it was met just now, and then one twinkle now and then. */
+function Sparks({ burst }: { burst: boolean }) {
+  const [bursting, setBursting] = useState(burst);
+  return (
+    <span className="sparks" aria-hidden="true">
+      {bursting &&
+        SPARKS.map(([x, y, turn]) => (
+          <i
+            key={turn}
+            style={{ left: `calc(${x}% - 3px)`, top: y, animationDelay: `${turn * 0.13}s` }}
+            onAnimationEnd={(e) => {
+              e.stopPropagation();
+              if (turn === SPARKS.length - 1) setBursting(false);
+            }}
+          />
+        ))}
+      <i className="idle" />
+    </span>
+  );
+}
+
 /** The week's applications against the goal, as envelopes that fill up. A tap opens the goal's own small box. */
 function WeekGauge({
   sent,
@@ -274,9 +309,9 @@ function WeekGauge({
   btnRef: Ref<HTMLButtonElement>;
   onToggle: () => void;
 }) {
-  const [before] = useState(sent); // only an envelope sent while the card is in view pops in
+  const [before, setBefore] = useState(sent); // only an envelope sent since then pops in, once
   const envelope = (i: number, on: boolean) => (
-    <span key={`${i}${on}`} className={on && sent > before && i >= before ? "got" : undefined}>
+    <span key={`${i}${on}`} className={on && i >= before ? "got" : undefined} onAnimationEnd={() => setBefore(sent)}>
       <Sprite
         className="week-env"
         rows={on ? SENT : TO_SEND}
@@ -309,6 +344,7 @@ function WeekGauge({
           </span>
         </>
       )}
+      {met && <Sparks burst={sent > before} />}
     </button>
   );
 }
