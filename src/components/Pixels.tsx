@@ -102,6 +102,52 @@ const ICONS = {
     ".0.0.0.0.",
     ".0000000.",
   ],
+  gear: [
+    "....000....",
+    ".00.000.00.",
+    ".000000000.",
+    "..000.000..",
+    "0000...0000",
+    "000.....000",
+    "0000...0000",
+    "..000.000..",
+    ".000000000.",
+    ".00.000.00.",
+    "....000....",
+  ],
+  download: [
+    "....0....",
+    "....0....",
+    "..0.0.0..",
+    "...000...",
+    "....0....",
+    ".........",
+    "0.......0",
+    "0.......0",
+    "000000000",
+  ],
+  upload: [
+    "....0....",
+    "...000...",
+    "..0.0.0..",
+    "....0....",
+    "....0....",
+    ".........",
+    "0.......0",
+    "0.......0",
+    "000000000",
+  ],
+  exit: [
+    "00000....",
+    "0........",
+    "0.....0..",
+    "0......0.",
+    "0..000000",
+    "0......0.",
+    "0.....0..",
+    "0........",
+    "00000....",
+  ],
   // day box glyphs (Tallennetut paikat): drawn at 2 px a pixel beside the pixel-font numbers
   bang: ["00", "00", "00", "00", "..", "00", "00"],
   infinity: [".00...00.", "0..0.0..0", "0...0...0", "0..0.0..0", ".00...00."],
@@ -115,4 +161,39 @@ export type IconName = keyof typeof ICONS;
 
 export function PixelIcon({ name }: { name: IconName }) {
   return <Sprite className={`pxicon pxicon-${name}`} rows={ICONS[name]} palette={["currentColor"]} />;
+}
+
+// 3×5 digits, like the version number in the corner of a game's title screen.
+const TINY: Record<string, string[]> = {
+  "0": ["000", "0.0", "0.0", "0.0", "000"],
+  "1": [".0.", "00.", ".0.", ".0.", "000"],
+  "2": ["000", "..0", "000", "0..", "000"],
+  "3": ["000", "..0", ".00", "..0", "000"],
+  "4": ["0.0", "0.0", "000", "..0", "..0"],
+  "5": ["000", "0..", "000", "..0", "000"],
+  "6": ["000", "0..", "000", "0.0", "000"],
+  "7": ["000", "..0", "..0", ".0.", ".0."],
+  "8": ["000", "0.0", "000", "0.0", "000"],
+  "9": ["000", "0.0", "000", "..0", "000"],
+  v: ["...", "...", "0.0", "0.0", ".0."],
+  ".": [".", ".", ".", ".", "0"],
+  " ": ["...", "...", "...", "...", "..."],
+};
+const STAMP_PX = 2;
+
+/** The build time ("29.12. klo 07.50") as "v. 29.12. 07.50" in 3×5 pixel digits, two screen pixels each. */
+export function BuildStamp({ at, commit }: { at: string; commit: string }) {
+  const text = [...`v. ${at.replace(" klo", "")}`];
+  const rows = [0, 1, 2, 3, 4].map((y) => text.map((c) => (TINY[c] ?? TINY[" "])[y]).join("."));
+  return (
+    <span
+      className="stamp"
+      role="img"
+      aria-label={`Päivitetty ${at}`}
+      title={`Päivitetty ${at}, versio ${commit}`}
+      style={{ width: rows[0].length * STAMP_PX }}
+    >
+      <Sprite rows={rows} palette={["currentColor"]} />
+    </span>
+  );
 }

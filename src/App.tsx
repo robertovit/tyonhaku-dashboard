@@ -3,7 +3,7 @@ import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } fro
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
 import { LogTable } from "./components/LogTable";
-import { BookmarkletHelp } from "./components/Bookmarklet";
+import { AppFooter } from "./components/Footer";
 import { EditDialog, type EditTarget } from "./components/EditDialog";
 import { ApplyDialog, StatusDialog, type StatusTarget } from "./components/QuickDialogs";
 import { Confetti, Toast } from "./components/Effects";
@@ -203,22 +203,8 @@ export default function App() {
     })();
   }, [shared, canWrite, today, setView, adTitle, show]);
 
-  // status line
-  let state = "loading";
-  let statusText = "Ladataan hakemuksia…";
-  if (backend && !store) [state, statusText] = ["snapshot", backend.reason ?? ""];
-  else if (error) [state, statusText] = ["stale", error];
-  else if (notice) [state, statusText] = ["stale", notice];
-  else if (apps) {
-    state = pending ? "loading" : "live";
-    statusText = !apps.length
-      ? canWrite
-        ? "Tietokanta on tyhjä."
-        : "Hakemuksia ei ole vielä kirjattu."
-      : pending
-        ? "Tallennetaan…"
-        : `${appsText(list.length)}${todos.length ? `, ${savedText(todos.length)}` : ""} tallessa${canWrite ? "" : " · vain luku"}`;
-  }
+  // what went wrong, if anything: the reason there is no data, a failed load or a failed save
+  const problem = backend && !store ? (backend.reason ?? "") : error || notice;
 
   const has = all.length > 0;
   const add = canWrite ? () => setEdit({ app: null }) : null;
@@ -264,9 +250,9 @@ export default function App() {
         </div>
       )}
 
-      {(state === "stale" || state === "snapshot") && statusText && (
+      {problem && (
         <p className="frame notice" role="status">
-          {statusText}{" "}
+          {problem}{" "}
           {authLost && (
             <a className="btn sel" href={LOGIN_URL}>
               Kirjaudu uudelleen
@@ -278,7 +264,7 @@ export default function App() {
       <div className="layout">
         {has && <CommandMenu view={view} onChange={setView} total={list.length} onAdd={add} />}
         <main className="content">
-          {!apps && <p className="sub">{statusText}</p>}
+          {!apps && !problem && <p className="sub">Ladataan hakemuksia…</p>}
           {apps && !has && (
             <section className="frame empty">
               <h2>Ei vielä hakemuksia</h2>
@@ -346,7 +332,6 @@ export default function App() {
                 />
                 <QuestPanel
                   due={fu.due}
-                  snoozed={fu.snoozed}
                   canWrite={canWrite}
                   onReject={(a) => openStatus(a, "no").then((s) => s != null)}
                   onSnooze={(a) => {
@@ -421,40 +406,14 @@ export default function App() {
               </div>
             </>
           )}
-          <footer>
-            <span className="source" data-state={state}>
-              {statusText}
-            </span>
-            {!backend?.demo && <span>Vain sinä voit muokata hakemuksia.</span>}
-            <span className="version" title={`Versio ${import.meta.env.VITE_COMMIT}`}>
-              Päivitetty {import.meta.env.VITE_BUILT_AT}
-            </span>
-            {backend?.downloads && has && (
-              <button type="button" className="linkbtn" onClick={() => void exportJson()}>
-                Lataa varmuuskopio (JSON)
-              </button>
-            )}
-            {canWrite && backend?.restore && (
-              <label className="linkbtn filebtn-inline">
-                Tuo varmuuskopio
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void importJson(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            )}
-            {canWrite && <BookmarkletHelp />}
-            {backend?.logoutUrl && (
-              <a className="linkbtn" href={backend.logoutUrl}>
-                Kirjaudu ulos
-              </a>
-            )}
-          </footer>
+          <AppFooter
+            reminders={view === "tanaan" ? fu.snoozed : []}
+            onReminder={(a) => setEdit({ app: a })}
+            onExport={backend?.downloads && has ? () => void exportJson() : null}
+            onImport={canWrite && backend?.restore ? (file) => void importJson(file) : null}
+            canAdd={canWrite}
+            logoutUrl={backend?.logoutUrl}
+          />
         </main>
       </div>
 
