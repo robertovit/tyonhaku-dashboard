@@ -1,335 +1,178 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { activityWeeks, dayName, focusDay, moveDay, pageOf, rangeLabel, sentOn } from "../lib/activity";
-import { addDays, finDate, fmtDate, longDate } from "../lib/dates";
-import { xpForApp } from "../lib/game";
+import { activityWeeks, dayName, focusDay, moveDay, weeksTo } from "../lib/activity";
+import { addDays, fmtDate } from "../lib/dates";
 import { appsText } from "../lib/labels";
-import { STATUS, type Application } from "../lib/model";
+import type { Application } from "../lib/model";
 import { PHONE, useMedia } from "../hooks/useMedia";
-import { Timeline } from "./History";
+import { PixelIcon } from "./Pixels";
 
 const HEAD_DAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"];
 const KEYS_HELP =
-  "Päivät viikoittain, uusin viikko ylimpänä. Nuolinäppäimet vaihtavat päivää ja viikkoa, Home ja End siirtävät viikon alkuun ja loppuun, Page Up ja Page Down jakson kerrallaan.";
+  "Lähetetyt hakemukset päivittäin, uusin viikko ylimpänä. Nuolinäppäimet vaihtavat päivää ja viikkoa, Home ja End siirtävät viikon alkuun ja loppuun, Enter rajaa listan päivään.";
 
-/** "pe 27.11." */
-const shortDay = (iso: string) => `${longDate(iso).split(" ")[0]} ${fmtDate(iso)}`;
-
-/** The line under an application: whether it has an answer. */
-function answerText(a: Application) {
-  const last = a.events.at(-1);
-  if (!last) return "Ei vastausta vielä";
-  return last.d ? `Vastaus kirjattu ${fmtDate(last.d)}` : "Vastaus kirjattu";
+/** The days picked in the calendar: one day ("28.12.") or a week ("Vko 53"). */
+export interface Span {
+  from: string;
+  to: string;
+  label: string;
 }
 
 /**
  * Hakuloki's activity calendar: one row per week (the newest on top), a square per day with the number of
- * applications sent, and the week's total against the goal. A day lists its applications; one opens its card, and
- * "Takaisin" returns to the same day. It shows every sent application (saved places are not applied for yet, so
- * they stay in Tänään); the log's search and filter only touch the list.
+ * applications sent, and the week's total against the goal. The numbers always count every sent application. A press
+ * on a day with applications or on a week number limits the list to it, and a second press removes that. `match` dims
+ * the days that have none of the listed applications.
  */
 export function ActivityCalendar({
-  all,
+  apps,
   today,
   goal,
-  canWrite,
-  onStatus,
-  onEdit,
+  span,
+  onSpan,
+  match,
 }: {
   /** Sent applications. */
-  all: Application[];
+  apps: Application[];
   today: string;
   goal: number;
-  canWrite: boolean;
-  onStatus: (a: Application) => void;
-  onEdit: (a: Application) => void;
+  span: Span | null;
+  onSpan: (s: Span | null) => void;
+  /** The list's status filter and search; null when neither is on. */
+  match: ((a: Application) => boolean) | null;
 }) {
-  const phone = useMedia(PHONE);
-  const count = phone ? 8 : 16;
-  const [sel, setSel] = useState(today);
-  const [page, setPage] = useState(0);
-  const [cardId, setCardId] = useState<string | null>(null);
-  // a different number of weeks (phone ↔ desktop) keeps the selected day on screen
-  const [lastCount, setLastCount] = useState(count);
-  if (count !== lastCount) {
-    setLastCount(count);
-    setPage(pageOf(sel, today, count));
-  }
+  const step = useMedia(PHONE) ? 4 : 8;
+  /** Older weeks opened with the arrow. */
+  const [extra, setExtra] = useState(0);
+  /** The day in the Tab order. */
+  const [cursor, setCursor] = useState(today);
   const rootRef = useRef<HTMLDivElement>(null);
-  /** What takes focus after the next render: a day ("2026-11-27") or the card's heading ("card"). */
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
-    const to = focusNext.current;
-    if (!to) return;
+    if (!focusNext.current) return;
+    rootRef.current?.querySelector<HTMLElement>(`[data-day="${focusNext.current}"]`)?.focus();
     focusNext.current = null;
-    const el =
-      to === "card"
-        ? rootRef.current?.querySelector<HTMLElement>(".act-card h3")
-        : rootRef.current?.querySelector<HTMLElement>(`[data-day="${to}"]`);
-    el?.focus();
   });
 
-  const weeks = useMemo(() => activityWeeks(all, today, goal, count, page), [all, today, goal, count, page]);
-  const tabDay = focusDay(weeks, sel, today);
-  const card = cardId ? all.find((a) => a.id === cardId) : undefined;
+  const count = step + extra;
+  const weeks = useMemo(() => activityWeeks(apps, today, goal, count), [apps, today, goal, count]);
+  /** Every week from the first application on. */
+  const total = useMemo(
+    () =>
+      weeksTo(
+        apps.reduce((m, a) => (a.d && a.d < m ? a.d : m), today),
+        today,
+      ),
+    [apps, today],
+  );
+  const matched = match && new Set(apps.filter(match).map((a) => a.d));
+  const tabDay = focusDay(weeks, cursor, today);
 
-  const select = (iso: string, focus = false) => {
-    setSel(iso);
-    setPage(pageOf(iso, today, count));
-    setCardId(null);
-    if (focus) focusNext.current = iso;
-  };
+  const isOn = (from: string, to: string) => span?.from === from && span.to === to;
+  const pick = (from: string, to: string, label: string) => onSpan(isOn(from, to) ? null : { from, to, label });
   const onKey = (e: React.KeyboardEvent) => {
     const from = (e.target as HTMLElement).dataset.day;
-    if (!from) return;
-    const to = moveDay(from, e.key, today, count);
+    const to = from && moveDay(from, e.key, today, step);
     if (!to) return;
     e.preventDefault();
-    select(to, true);
+    const need = weeksTo(to, today);
+    if (need > Math.max(total, step)) return; // before the first application
+    if (need > count) setExtra(need - step);
+    setCursor(to);
+    focusNext.current = to;
   };
-  const openCard = (a: Application) => {
-    setCardId(a.id);
-    focusNext.current = "card";
-  };
-  const back = () => {
-    setCardId(null);
-    setPage(pageOf(sel, today, count));
-    focusNext.current = sel;
-  };
-
-  const cardView = card && (
-    <AppCard app={card} day={sel} canWrite={canWrite} onBack={back} onStatus={onStatus} onEdit={onEdit} />
-  );
-  if (phone && cardView)
-    return (
-      <div className="act" ref={rootRef}>
-        {cardView}
-      </div>
-    );
 
   return (
     <div className="act" ref={rootRef}>
-      <div className="act-cal">
-        <div className="act-bar">
-          <button
-            type="button"
-            className="btn sm act-nav"
-            aria-label="Aiemmat viikot"
-            onClick={() => setPage(page + 1)}
-          >
-            ‹
-          </button>
-          <span className="act-range pix" aria-live="polite">
-            {rangeLabel(weeks, today)}
+      <div className="act-row act-head" aria-hidden="true">
+        <span className="act-wk">vko</span>
+        {HEAD_DAYS.map((d) => (
+          <span key={d} className="act-hd">
+            {d}
           </span>
-          <button
-            type="button"
-            className="btn sm act-nav"
-            aria-label="Uudemmat viikot"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            ›
-          </button>
-          <button type="button" className="btn sm act-today" onClick={() => select(today)}>
-            Tänään
-          </button>
-        </div>
-        <div className="act-grid">
-          <div className="act-row act-head" aria-hidden="true">
-            <span>viikko</span>
-            {HEAD_DAYS.map((d) => (
-              <span key={d} className="act-hd">
-                {d}
-              </span>
-            ))}
-            <span className="act-goal-h">{phone ? "lähet." : "lähetetty / tavoite"}</span>
-          </div>
-          <div role="group" aria-label={KEYS_HELP} onKeyDown={onKey}>
-            {weeks.map((w) => {
-              const selected = w.days.some((d) => d.iso === sel);
-              return (
-                <div
-                  key={w.key}
-                  role="group"
-                  className={`act-row${selected ? " sel" : ""}`}
-                  aria-label={`Viikko ${w.label.slice(4)}: lähetetty ${w.sent} / ${goal}`}
-                >
-                  <span className="act-wk" aria-hidden="true">
-                    <span className="pix">
-                      {w.label}
-                      {w.isNow && !phone && <span className="act-now"> · nyt</span>}
-                    </span>
-                    {phone ? (
-                      w.isNow && <small className="act-now">nyt</small>
-                    ) : (
-                      <small>
-                        {fmtDate(w.key)}–{fmtDate(addDays(w.key, 6))}
-                      </small>
-                    )}
-                  </span>
-                  {w.days.map((d) => {
-                    const on = d.iso === sel;
-                    const label = [dayName(d.iso), appsText(d.total), on && "valittu", d.isToday && "tänään"].filter(
-                      Boolean,
-                    );
-                    return (
-                      <button
-                        type="button"
-                        key={d.iso}
-                        className={`act-day${d.isToday ? " today" : ""}${d.future ? " future" : ""}`}
-                        data-day={d.iso}
-                        data-level={d.total >= 2 ? 2 : d.total}
-                        aria-pressed={on}
-                        aria-label={label.join(", ")}
-                        tabIndex={d.iso === tabDay ? 0 : -1}
-                        disabled={d.future}
-                        onClick={() => select(d.iso)}
-                      >
-                        <span className="act-sq pix">{d.total || ""}</span>
-                      </button>
-                    );
-                  })}
-                  <span className={`act-goal${w.met ? " met" : ""}`} aria-hidden="true">
-                    {!phone && (
-                      <i className="act-meter">
-                        <b style={{ width: `${Math.min(goal ? w.sent / goal : 1, 1) * 100}%` }} />
-                      </i>
-                    )}
-                    <span className="pix">
-                      {w.sent}/{goal}
-                      {w.met && !phone ? " ✓" : ""}
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <ul className="act-legend" aria-label="Selite">
-          <li>
-            <i className="act-key" data-level="0" /> ei hakemuksia
-          </li>
-          <li>
-            <i className="act-key pix" data-level="1">
-              1
-            </i>{" "}
-            1
-          </li>
-          <li>
-            <i className="act-key pix" data-level="2">
-              2
-            </i>{" "}
-            2+ (luku ruudussa)
-          </li>
-          <li>
-            <i className="act-key sel" data-level="0" /> valittu
-          </li>
-          <li>
-            <i className="act-key today" data-level="0" /> tänään
-          </li>
-        </ul>
-      </div>
-      <div className="act-side">{cardView ?? <DayApps day={sel} apps={sentOn(all, sel)} onOpen={openCard} />}</div>
-    </div>
-  );
-}
-
-function DayApps({ day, apps, onOpen }: { day: string; apps: Application[]; onOpen: (a: Application) => void }) {
-  return (
-    <section className="act-day-list" aria-labelledby="actDayH">
-      <div className="act-day-head">
-        <h3 id="actDayH" className="pix">
-          {longDate(day).toUpperCase()}
-        </h3>
-        <span className={`act-count pix${apps.length ? "" : " none"}`}>{appsText(apps.length)}</span>
-      </div>
-      {apps.length ? (
-        <ol className="act-events">
-          {apps.map((a, i) => (
-            <li key={a.id}>
-              <button type="button" className="act-ev" onClick={() => onOpen(a)}>
-                <span className="act-n pix">{i + 1}</span>
-                <span className="act-ev-body">
-                  <span className="act-name">
-                    {a.role ? (
-                      <>
-                        <b>{a.role}</b> · {a.org}
-                      </>
-                    ) : (
-                      <b>{a.org}</b>
-                    )}
-                  </span>
-                  <span className="act-detail sub">{answerText(a)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <div className="act-empty" role="status">
-          <p>Ei lähetettyjä hakemuksia tältä päivältä</p>
-          <p className="sub">Valitse päivä, jossa on merkintä, tai vaihda jaksoa.</p>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function AppCard({
-  app: a,
-  day,
-  canWrite,
-  onBack,
-  onStatus,
-  onEdit,
-}: {
-  app: Application;
-  day: string;
-  canWrite: boolean;
-  onBack: () => void;
-  onStatus: (a: Application) => void;
-  onEdit: (a: Application) => void;
-}) {
-  const facts: [string, string][] = [
-    ["Haettu", finDate(a.d)],
-    ["Haku päättyi", a.end || "–"],
-    ["Hakutapa", a.how || "–"],
-  ];
-  return (
-    <section className="act-card" aria-labelledby="actCardH">
-      <button type="button" className="linkbtn act-back" onClick={onBack}>
-        ‹ Takaisin: {shortDay(day)}
-      </button>
-      <p className="act-card-state">
-        <span className="state">
-          <i className="dot" style={{ background: STATUS[a.status].color }} />
-          {STATUS[a.status].label}
-        </span>
-        <span className="pix accent">+{xpForApp(a)} XP</span>
-      </p>
-      <h3 id="actCardH" className="pix" tabIndex={-1}>
-        {a.role || a.org}
-      </h3>
-      {a.role && <p className="act-card-org">{a.org}</p>}
-      <dl className="act-facts">
-        {facts.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
         ))}
-      </dl>
-      <Timeline app={a} rail mark={day} />
-      {canWrite && (
-        <div className="act-card-actions">
-          <button type="button" className="btn sm lime" onClick={() => onStatus(a)}>
-            Päivitä tila
-          </button>
-          <button type="button" className="btn sm" onClick={() => onEdit(a)}>
-            Muokkaa
-          </button>
+        <span className="act-goal">
+          <PixelIcon name="mail" />
+        </span>
+      </div>
+      <div role="group" aria-label={KEYS_HELP} onKeyDown={onKey}>
+        {weeks.map((w) => {
+          const end = addDays(w.key, 6);
+          const on = isOn(w.key, end);
+          const name = w.label.replace("vko", "Vko");
+          return (
+            <div
+              key={w.key}
+              role="group"
+              className={`act-row${on ? " sel" : ""}`}
+              aria-label={`${name}: lähetetty ${w.sent} / ${goal}`}
+            >
+              <button
+                type="button"
+                className={`act-wk pix${w.isNow ? " now" : ""}`}
+                aria-label={`${name}, ${appsText(w.sent)}`}
+                aria-pressed={on}
+                title={`${fmtDate(w.key)}–${fmtDate(end)}`}
+                disabled={!w.sent}
+                onClick={() => pick(w.key, end, name)}
+              >
+                {name.slice(4).split("/")[0]}
+              </button>
+              {w.days.map((d) => {
+                const off = matched && d.total > 0 && !matched.has(d.iso);
+                return (
+                  <button
+                    type="button"
+                    key={d.iso}
+                    className={`act-day${d.isToday ? " today" : ""}${d.future ? " future" : ""}${off ? " off" : ""}`}
+                    data-day={d.iso}
+                    data-level={Math.min(d.total, 2)}
+                    aria-pressed={isOn(d.iso, d.iso)}
+                    aria-label={[dayName(d.iso), appsText(d.total), d.isToday && "tänään"].filter(Boolean).join(", ")}
+                    aria-disabled={!d.total || undefined}
+                    tabIndex={d.iso === tabDay ? 0 : -1}
+                    disabled={d.future}
+                    onClick={() => {
+                      setCursor(d.iso);
+                      if (d.total) pick(d.iso, d.iso, fmtDate(d.iso));
+                    }}
+                  >
+                    <span className="act-sq pix">{d.total || ""}</span>
+                  </button>
+                );
+              })}
+              <span className={`act-goal pix${w.met ? " met" : ""}`} aria-hidden="true">
+                {w.sent}/{goal}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {(count < total || extra > 0) && (
+        <div className="act-more">
+          {count < total && (
+            <button
+              type="button"
+              className="foot-btn"
+              aria-label="Näytä aiempia viikkoja"
+              title="Näytä aiempia viikkoja"
+              onClick={() => setExtra(extra + step)}
+            >
+              <PixelIcon name="down" />
+            </button>
+          )}
+          {extra > 0 && (
+            <button
+              type="button"
+              className="foot-btn up"
+              aria-label="Näytä vähemmän viikkoja"
+              title="Näytä vähemmän viikkoja"
+              onClick={() => setExtra(0)}
+            >
+              <PixelIcon name="down" />
+            </button>
+          )}
         </div>
       )}
-    </section>
+    </div>
   );
 }

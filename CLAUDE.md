@@ -118,24 +118,27 @@ beside it and the reason only as a tooltip and in the row's accessible name; clo
 "Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`;
 with nothing due the panel is hidden). The footer (`Footer.tsx`) is icons only, since the owner wants as little text as
 possible here: on Tänään a pixel clock with the number of reminders set for later (a tap lists the days and employers),
-in every view the gear with the backups, the bookmarklet help and "Kirjaudu ulos", and centered under them the build time
+in every view the gear with the backups, the CSV download, the bookmarklet help and "Kirjaudu ulos", and centered under them the build time
 as dim 3×5 pixel digits ("v. 29.12. 07.50", `BuildStamp`), which the owner checks to know which version is running.
 Both boxes open upwards, or down when the page is short (`usePopup`). Problems (a failed load or save) show in the notice at the top. Varusteet (`Gear.tsx`): five gear slots that work the same way (`Armory`: the character preview, then
 radio cards; the slot's one button, "Ota käyttöön" or "Poista käytöstä", slides to the picked card (`useSlidingButton`),
 which grows into the gaps around it so nothing else moves; no texts explaining what is picked. The owner wants any
 later collection to work the same way, so reuse `Armory`), the shields, the post series, the lanterns, the backgrounds and the pet, then other badges (`BadgesPanel`: locked tiles show "3/5", the
 picked badge its condition, progress meter and next step; it opens on a badge just earned, else the first locked
-one with progress) and "Aiemmat merkit". Tilastot has the weekly chart; Hakuloki (`LogTable.tsx`) has a text search
-over employer and role (`lib/search.ts`: case and accents ignored, combined with the status chips, which then count
-the hits; "Tyhjennä haku" / "Hae kaikista tiloista" when nothing is found) and shows cards on a phone and a table on
-wider screens (same rows, order and filter), with the CSV download (always everything) at the end. Above the log, in its own "Viikkokalenteri" panel, the activity calendar (`ActivityCalendar.tsx`,
-`lib/activity.ts`): a row per Monday–Sunday week, newest on top (16 weeks, 8 on a phone, paged with ‹ ›), a square per
-day with the number of applications sent (by send date only: answers are not shown, nor saved places, which are not
-applied for yet) and the week's sent applications against the goal (counted like `weeklySeries`). It
-always shows every sent application; the search and chips only filter the list. A day lists
-its applications; one opens the application's card (`Timeline` with `mark` on the day, "Päivitä tila" /
-"Muokkaa"), on a phone in place of the calendar, and "Takaisin" returns focus to the day. Roving tabindex
-with arrows, Home/End and PageUp/PageDown, never past today.
+one with progress) and "Aiemmat merkit". Tilastot has the weekly chart. Hakuloki (`LogView.tsx`) is one panel with as little text as possible: the activity
+calendar, a row of status icons with the search, and the applications as rows (side by side on a wide screen, one above
+the other under 1040 px). Icons: envelope sent, speech bubble interview, star offer, cross rejected (`STATUS_ICON`).
+A row is the status icon, employer and role, and on the right the send date alone ("28.12.", no weekday: the owner wants
+minimal dates), shown once for the applications of one day; it opens to the timeline, XP and facts, "Päivitä tila", the
+ad links and a pencil for editing. Five rows first (`ROWS_SHOWN`), then "Näytä kaikki 35". Only the picked status shows
+its name. The magnifier at the end of the icon row opens the search field under it (`lib/search.ts`: employer and role,
+case and accents ignored; the icons then count the hits). The calendar (`ActivityCalendar.tsx`, `lib/activity.ts`): a row
+per Monday–Sunday week, newest on top (4 weeks on a phone, 8 on a wide screen, the arrow opens as many more), a square
+per day with the number of applications sent (by send date only: answers are not shown, nor saved places, which are not
+applied for yet) and the week's sent applications against the goal (counted like `weeklySeries`). The numbers always
+count every sent application. Pressing a day or a week number limits the list to it (`Span`; again, or the chip "28.12.
+✕", removes it), and a status or a search dims the days without a listed application. Roving tabindex over the days
+with arrows, Home/End and PageUp/PageDown, never past today. The CSV download (always everything) is in the footer's gear.
 Short dialogs (`QuickDialogs.tsx`): "Päivitä tila" (new status + the day the news came, saved through
 `recordStatus` like the edit dialog, and a closed "Hakijamäärä ja palaute" for `n`/`nPlus`/`note`, which alone also
 saves; a placing goes in the note, "nro 1" marks the best) and "Merkitse haetuksi" (the send date and two ticks, "Saatekirje
@@ -194,7 +197,7 @@ History (schema 2): `events` lists the stages reached after sending (`int`, `off
 a schema 1 document one undated event for its current status (an old rejection says nothing about an interview)
 and always keeps the current status in the history. `lib/history.ts`: `recordStatus` is what every status update
 saves (edit dialog with its day field, the Today quick rejection); taking a stage out (`withoutStage`) is the
-deliberate correction under "Korjaa historiaa" in the dialog. The log row opens the same timeline. The server's
+deliberate correction under "Korjaa historiaa" in the dialog. An opened log row shows the timeline. The server's
 `PUT` keeps the stored `events` (and later fields) when an older installed app sends a document without them.
 Same ad twice (`lib/dupes.ts`): `adKey(url)` is the service's ad number where there is one (LinkedIn, Duunitori,
 Oikotie, Työmarkkinatori, Greenhouse, Lever, Workday, `/jobs/<nro>` sites), else the link without tracking parameters

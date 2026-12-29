@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { InterviewPanel, PlayerPanel, QuestPanel, TodoPanel, type TodoItem } from "./components/Today";
 import { GearView } from "./components/Gear";
 import { StatsView } from "./components/Stats";
-import { LogTable } from "./components/LogTable";
+import { LogView } from "./components/LogView";
 import { AppFooter } from "./components/Footer";
 import { EditDialog, type EditTarget } from "./components/EditDialog";
 import { ApplyDialog, StatusDialog, type StatusTarget } from "./components/QuickDialogs";
@@ -18,7 +18,7 @@ import { badgeWeeks, gameState } from "./lib/game";
 import { upcomingInterviews } from "./lib/interviews";
 import { quietText, type Lantern } from "./lib/lanterns";
 import { activeDays } from "./lib/pets";
-import { appsText, compareTodos, deletedLabel, savedText } from "./lib/labels";
+import { compareTodos, deletedLabel } from "./lib/labels";
 import { followups, presentStatuses, SNOOZE_DAYS, weeklySeries } from "./lib/stats";
 import type { Application, ApplicationDoc, Status } from "./lib/model";
 import { toCsv } from "./lib/csv";
@@ -208,13 +208,6 @@ export default function App() {
 
   const has = all.length > 0;
   const add = canWrite ? () => setEdit({ app: null }) : null;
-  const csv =
-    backend?.downloads && has
-      ? {
-          label: `Lataa CSV: kaikki ${appsText(list.length)}${todos.length ? ` + ${savedText(todos.length)}` : ""}`,
-          run: () => void exportCsv(),
-        }
-      : null;
   const authLost = error === AUTH_MSG || notice === AUTH_MSG;
 
   return (
@@ -391,17 +384,15 @@ export default function App() {
                   ))}
               </div>
               <div className="view" id="view-loki" role="tabpanel" aria-labelledby="tab-loki" hidden={view !== "loki"}>
-                <LogTable
+                <LogView
                   apps={list}
                   goal={goal}
                   present={present}
                   today={today}
-                  xp={game.xp}
                   canWrite={canWrite}
                   highlight={highlight}
                   onEdit={(a) => setEdit({ app: a })}
                   onStatus={(a) => openStatus(a)}
-                  onCsv={csv}
                 />
               </div>
             </>
@@ -409,6 +400,7 @@ export default function App() {
           <AppFooter
             reminders={view === "tanaan" ? fu.snoozed : []}
             onReminder={(a) => setEdit({ app: a })}
+            onCsv={backend?.downloads && has ? () => void exportCsv() : null}
             onExport={backend?.downloads && has ? () => void exportJson() : null}
             onImport={canWrite && backend?.restore ? (file) => void importJson(file) : null}
             canAdd={canWrite}

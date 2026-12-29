@@ -8,7 +8,6 @@ import {
   deadlineBadge,
   deadlineLabel,
   inquiryMessage,
-  savedText,
   sentLabel,
   waitLabel,
 } from "./labels";
@@ -109,8 +108,6 @@ describe("log and status texts", () => {
     expect(sentLabel("2026-11-03")).toBe("Haettu 3.11.");
     expect(appsText(1)).toBe("1 hakemus");
     expect(appsText(12)).toBe("12 hakemusta");
-    expect(savedText(1)).toBe("1 tallennettu paikka");
-    expect(savedText(3)).toBe("3 tallennettua paikkaa");
   });
 });
 
