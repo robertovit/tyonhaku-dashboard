@@ -14,6 +14,7 @@ import { BuildStamp, PixelIcon } from "./Pixels";
 export function AppFooter({
   reminders,
   onReminder,
+  onCsv,
   onExport,
   onImport,
   canAdd,
@@ -22,6 +23,8 @@ export function AppFooter({
   /** Follow-ups put off to a later day; empty outside Tänään. */
   reminders: Followup[];
   onReminder: (a: Application) => void;
+  /** CSV download of everything stored. */
+  onCsv: (() => void) | null;
   onExport: (() => void) | null;
   onImport: ((file: File) => void) | null;
   canAdd: boolean;
@@ -33,8 +36,9 @@ export function AppFooter({
   return (
     <footer>
       {reminders.length > 0 && <Reminders items={reminders} onPick={onReminder} />}
-      {(onExport || onImport || bookmarklet || logoutUrl) && (
+      {(onCsv || onExport || onImport || bookmarklet || logoutUrl) && (
         <GearMenu
+          onCsv={onCsv}
           onExport={onExport}
           onImport={onImport}
           onHelp={bookmarklet ? () => setHelp(!help) : null}
@@ -100,11 +104,13 @@ function Reminders({ items, onPick }: { items: Followup[]; onPick: (a: Applicati
 }
 
 function GearMenu({
+  onCsv,
   onExport,
   onImport,
   onHelp,
   logoutUrl,
 }: {
+  onCsv: (() => void) | null;
   onExport: (() => void) | null;
   onImport: ((file: File) => void) | null;
   onHelp: (() => void) | null;
@@ -163,6 +169,12 @@ function GearMenu({
             <button type="button" className="pop-item" onClick={run(() => fileRef.current?.click())}>
               <PixelIcon name="upload" />
               Tuo varmuuskopio
+            </button>
+          )}
+          {onCsv && (
+            <button type="button" className="pop-item" onClick={run(onCsv)}>
+              <PixelIcon name="list" />
+              Lataa CSV
             </button>
           )}
           {onHelp && (

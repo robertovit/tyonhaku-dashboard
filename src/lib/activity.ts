@@ -1,16 +1,6 @@
 // The Hakuloki activity calendar: the applications sent on each day, derived from their send dates (nothing is stored).
-import { addDays, dayDiff, finDate, fmtDate, weekday, weekKey, weekLabel, weekStart } from "./dates";
-import { fold } from "./search";
+import { addDays, dayDiff, finDate, weekday, weekKey, weekLabel, weekStart } from "./dates";
 import type { Application } from "./model";
-
-const byName = (x: string, y: string) => fold(x).localeCompare(fold(y), "fi");
-
-/** The applications sent on `day`, by employer, then role. Saved places (`todo`) are not sent yet. */
-export function sentOn(apps: Application[], day: string): Application[] {
-  return apps
-    .filter((a) => a.status !== "todo" && a.d === day)
-    .sort((x, y) => byName(x.org, y.org) || byName(x.role, y.role));
-}
 
 export interface ActivityDay {
   iso: string;
@@ -32,22 +22,15 @@ export interface ActivityWeek {
   isNow: boolean;
 }
 
-/** `count` weeks, the newest first. Page 0 ends with this week; page 1 is the `count` weeks before it, and so on. */
-export function activityWeeks(
-  apps: Application[],
-  today: string,
-  goal: number,
-  count: number,
-  page: number,
-): ActivityWeek[] {
+/** `count` weeks, the newest (this week) first. */
+export function activityWeeks(apps: Application[], today: string, goal: number, count: number): ActivityWeek[] {
   const perDay = new Map<string, number>();
   apps.forEach((a) => {
     if (a.status !== "todo") perDay.set(a.d, (perDay.get(a.d) ?? 0) + 1);
   });
   const now = weekKey(today);
-  const top = addDays(now, -7 * count * page);
   return Array.from({ length: count }, (_, i) => {
-    const key = addDays(top, -7 * i);
+    const key = addDays(now, -7 * i);
     const days = Array.from({ length: 7 }, (_, j) => {
       const iso = addDays(key, j);
       return { iso, total: perDay.get(iso) ?? 0, future: iso > today, isToday: iso === today };
@@ -64,21 +47,11 @@ export function activityWeeks(
   });
 }
 
-/** The page that shows `day` (0 = the page with this week). */
-export const pageOf = (day: string, today: string, count: number) =>
-  Math.max(0, Math.floor(dayDiff(weekKey(day), weekKey(today)) / 7 / count));
-
-/** "vko 34–49 · 17.8.–6.12.2026" for weeks listed newest first. */
-export function rangeLabel(weeks: ActivityWeek[], today: string): string {
-  if (!weeks.length) return "";
-  const first = weeks[weeks.length - 1].key;
-  const last = addDays(weeks[0].key, 6);
-  const from = first.slice(0, 4) === last.slice(0, 4) ? fmtDate(first) : finDate(first);
-  return `${weekLabel(first, today)}–${weekLabel(weeks[0].key, today).slice(4)} · ${from}–${finDate(last)}`;
-}
+/** How many weeks a calendar needs to reach back to `day` (1 = this week alone). */
+export const weeksTo = (day: string, today: string) => dayDiff(weekKey(day), weekKey(today)) / 7 + 1;
 
 /**
- * The day that is in the Tab order: the selected one when it is on the page, else today, else the page's newest
+ * The day that is in the Tab order: the selected one when it is shown, else today, else the newest
  * day that is not in the future.
  */
 export function focusDay(weeks: ActivityWeek[], sel: string, today: string): string {
@@ -89,8 +62,8 @@ export function focusDay(weeks: ActivityWeek[], sel: string, today: string): str
 }
 
 /**
- * The day a key moves the selection to (null for other keys): ← → a day, ↑ a newer week, ↓ an older week,
- * Home the week's Monday, End its Sunday, PageUp/PageDown a page. Never past today.
+ * The day a key moves the focus to (null for other keys): ← → a day, ↑ a newer week, ↓ an older week,
+ * Home the week's Monday, End its Sunday, PageUp/PageDown `count` weeks. Never past today.
  */
 export function moveDay(sel: string, key: string, today: string, count: number): string | null {
   const to =

@@ -126,8 +126,6 @@ export const deletedLabel = (status: Status) => (status === "todo" ? "Paikka poi
 
 /** "1 hakemus" / "3 hakemusta" */
 export const appsText = (n: number) => `${n} ${n === 1 ? "hakemus" : "hakemusta"}`;
-/** "1 tallennettu paikka" / "3 tallennettua paikkaa" */
-export const savedText = (n: number) => `${n} ${n === 1 ? "tallennettu paikka" : "tallennettua paikkaa"}`;
 
 /** A short message for asking how a search is going ("Kysyin tilannetta" in Seurattavat haut). */
 export function inquiryMessage(a: { role: string; d: string }): string {
