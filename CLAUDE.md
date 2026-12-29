@@ -3,7 +3,7 @@
 Personal job-search tracker with gamification. UI text is Finnish. An installable PWA on Cloudflare Pages,
 with Pages Functions + D1 as the backend and Cloudflare Access in front. Usable on the phone; on Android the
 installed app is in the share menu. On a computer, a bookmarklet does the same (`lib/bookmarklet.ts`: it opens
-`/?title=…&url=…` with the page title, or the selected text; installed by dragging the link from the footer's
+`/?title=…&url=…` with the page title, or the selected text; installed by dragging the link from the footer gear's
 "Lisää ilmoituksia tietokoneelta", hidden on a phone). A LinkedIn search page with `currentJobId` becomes the ad's
 `/jobs/view/<id>/` without a title (`parseShare`), so the server looks the ad up. (It started as a claude.ai artifact; that version has been removed.)
 A public demo with invented data runs on GitHub Pages (https://robertovit.github.io/tyonhaku-dashboard/).
@@ -31,7 +31,7 @@ Stack: React 19 + TypeScript + Vite, charts with visx (D3 scales/shapes), Vitest
 
 - `src/lib/web.ts` (the build): fetches `/api`, optimistic writes with rollback, reloads when the app
   becomes visible. An expired Access session shows "Kirjaudu uudelleen", which opens `/api/session`
-  (never served by the service worker) so Access can show its login. "Kirjaudu ulos" in the footer goes to
+  (never served by the service worker) so Access can show its login. "Kirjaudu ulos" in the footer's gear menu goes to
   `/cdn-cgi/access/logout` (`Backend.logoutUrl`). `src/lib/updates.ts` reloads the installed app once a new
   service worker has taken over (not while a dialog is open); the footer shows the build time.
 - `src/lib/memory.ts` – data in the browser, used by the two below (optionally kept in localStorage).
@@ -115,7 +115,12 @@ filled from `LONG_WAIT_DAYS` (42), grey from `QUIET_DAYS` (90: an answer is unli
 beside it and the reason only as a tooltip and in the row's accessible name; closed one at a time with
 "Kirjaa hylkäys" as the main action), and on a wide screen "Haettu 20.10." / "Haku päättyi 19.10."; a row opens
 "Kysyin tilannetta" (+2 XP once; sets `asked` to today and `snoozeUntil` two weeks on), "Muistuta 2 viikon päästä",
-"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`). Varusteet (`Gear.tsx`): five gear slots that work the same way (`Armory`: the character preview, then
+"Kirjaa hylkäys", "Muokkaa", and "Viestipohja kyselyyn", a message to copy from `inquiryMessage()` in `lib/labels.ts`;
+with nothing due the panel is hidden). The footer (`Footer.tsx`) is icons only, since the owner wants as little text as
+possible here: on Tänään a pixel clock with the number of reminders set for later (a tap lists the days and employers),
+in every view the gear with the backups, the bookmarklet help and "Kirjaudu ulos", and centered under them the build time
+as dim 3×5 pixel digits ("v. 29.12. 07.50", `BuildStamp`), which the owner checks to know which version is running.
+Both boxes open upwards, or down when the page is short (`usePopup`). Problems (a failed load or save) show in the notice at the top. Varusteet (`Gear.tsx`): five gear slots that work the same way (`Armory`: the character preview, then
 radio cards; the slot's one button, "Ota käyttöön" or "Poista käytöstä", slides to the picked card (`useSlidingButton`),
 which grows into the gaps around it so nothing else moves; no texts explaining what is picked. The owner wants any
 later collection to work the same way, so reuse `Armory`), the shields, the post series, the lanterns, the backgrounds and the pet, then other badges (`BadgesPanel`: locked tiles show "3/5", the

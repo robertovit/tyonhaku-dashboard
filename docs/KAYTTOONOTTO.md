@@ -64,10 +64,10 @@ Sovellus tarkistaa jokaisessa pyynnössä myös itse, että kirjautuminen on voi
 ## 4. Hakemukset mukaan
 
 1. Avaa sovellus selaimessa ja kirjaudu. Saat sähköpostiin koodin.
-2. Sovellus aukeaa tyhjänä. Valitse alalaidasta **Tuo varmuuskopio** ja sitten varmuuskopiotiedosto (`.json`).
+2. Sovellus aukeaa tyhjänä. Avaa sivun alalaidan ratas, valitse **Tuo varmuuskopio** ja sitten varmuuskopiotiedosto (`.json`).
 3. Hakemukset, viikkotavoite ja hahmosi tulevat näkyviin.
 
-Varmuuskopion saa jatkossa samasta paikasta valinnalla **Lataa varmuuskopio (JSON)**.
+Varmuuskopion saa jatkossa samasta paikasta valinnalla **Lataa varmuuskopio**.
 
 ## 5. Puhelimeen (Android)
 

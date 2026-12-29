@@ -463,7 +463,7 @@ export const QUESTS_SHOWN = 3;
 
 /**
  * Focus after a quick action that can take a row off a list: once the saved row has left, focus moves to the row
- * that took its place (or the one before, or the heading when the list is empty). Rows carry `data-row`. When
+ * that took its place (or the one before, or the heading when the list is empty, or the footer when the panel is gone). Rows carry `data-row`. When
  * nothing was saved, focus stays where it is (a dialog gives it back to the button that opened it).
  */
 function useRefocus(ids: string[], onMoved?: () => void) {
@@ -478,7 +478,8 @@ function useRefocus(ids: string[], onMoved?: () => void) {
     const i = pending.order.indexOf(pending.id);
     const next = [...pending.order.slice(i + 1), ...pending.order.slice(0, i).reverse()].map(row).find(Boolean);
     onMoved?.();
-    (next ?? headRef.current)?.focus();
+    // a panel that went away with its last row leaves the focus to the footer's first button
+    (next ?? headRef.current ?? document.querySelector<HTMLElement>("footer button"))?.focus();
   }, [pending, ids, onMoved]);
   const run = async (id: string, act: () => Promise<boolean>) => {
     const order = ids;
@@ -496,10 +497,10 @@ function useRefocus(ids: string[], onMoved?: () => void) {
  * wait counts from; it opens its details and actions right under it, like Tallennetut paikat. The main action is
  * "Kysyin tilannetta" (records the day, returns the row in two weeks, with a message to copy); from three months it is
  * "Kirjaa hylkäys", which opens the short status dialog with the rejection chosen, so the day it came can be set.
+ * Nothing due, no panel: reminders set for later are the clock in the footer.
  */
 export function QuestPanel({
   due,
-  snoozed,
   canWrite,
   onReject,
   onSnooze,
@@ -507,7 +508,6 @@ export function QuestPanel({
   onEdit,
 }: {
   due: Followup[];
-  snoozed: Followup[];
   canWrite: boolean;
   /** Resolve to whether something was saved. */
   onReject: (a: Application) => Promise<boolean>;
@@ -524,6 +524,7 @@ export function QuestPanel({
   const shown = all ? due : due.slice(0, QUESTS_SHOWN);
   // A rejection already in the history earns nothing again.
   const gain = (a: Application) => statusGain(a, "no");
+  if (!due.length) return null;
   const when = (f: Followup) => `${f.since === f.app.d ? "Haettu" : "Haku päättyi"} ${fmtDate(f.since)}`;
   return (
     <section className="frame" aria-labelledby="questH">
@@ -531,129 +532,123 @@ export function QuestPanel({
         <h2 id="questH" ref={headRef} tabIndex={-1}>
           Seurattavat haut
         </h2>
-        {due.length > 0 && (
-          <span className="count" aria-label={`${due.length} seurattavaa`}>
-            {due.length}
-          </span>
-        )}
+        <span className="count" aria-label={`${due.length} seurattavaa`}>
+          {due.length}
+        </span>
       </div>
-      {due.length === 0 ? (
-        <p className="sub">Ei seurattavia. Kaikki odottavat haut on käyty läpi.</p>
-      ) : (
-        <ul className="q-list" ref={listRef}>
-          {shown.map((f) => {
-            const open = f.app.id === openId;
-            const panel = `q-${f.app.id}`;
-            const quiet = f.days >= QUIET_DAYS;
-            const box = quiet ? " quiet" : f.days >= LONG_WAIT_DAYS ? " long" : "";
-            // a grey box says it all: no date or note beside it, only the screen reader hears why
-            const notes = f.app.asked ? [`kysyit tilannetta ${fmtDate(f.app.asked)}`] : [];
-            return (
-              <li key={f.app.id} className={open ? "open" : undefined}>
-                <button
-                  type="button"
-                  className="q-item box-row"
-                  data-row={f.app.id}
-                  aria-expanded={open}
-                  aria-controls={panel}
-                  onClick={() => {
-                    setOpenId(open ? null : f.app.id);
-                    setTplId(null);
-                  }}
+      <ul className="q-list" ref={listRef}>
+        {shown.map((f) => {
+          const open = f.app.id === openId;
+          const panel = `q-${f.app.id}`;
+          const quiet = f.days >= QUIET_DAYS;
+          const box = quiet ? " quiet" : f.days >= LONG_WAIT_DAYS ? " long" : "";
+          // a grey box says it all: no date or note beside it, only the screen reader hears why
+          const notes = f.app.asked ? [`kysyit tilannetta ${fmtDate(f.app.asked)}`] : [];
+          return (
+            <li key={f.app.id} className={open ? "open" : undefined}>
+              <button
+                type="button"
+                className="q-item box-row"
+                data-row={f.app.id}
+                aria-expanded={open}
+                aria-controls={panel}
+                onClick={() => {
+                  setOpenId(open ? null : f.app.id);
+                  setTplId(null);
+                }}
+              >
+                <span
+                  className={`day-box wait${box}`}
+                  aria-hidden="true"
+                  title={quiet ? "Ei vastausta yli 3 kuukauteen" : undefined}
                 >
-                  <span
-                    className={`day-box wait${box}`}
-                    aria-hidden="true"
-                    title={quiet ? "Ei vastausta yli 3 kuukauteen" : undefined}
-                  >
-                    <b className="pix">{f.days}</b>
-                    <small>pv</small>
+                  <b className="pix">{f.days}</b>
+                  <small>pv</small>
+                </span>
+                <span className="what">
+                  <b>{f.app.org}</b>
+                  {f.app.role && (
+                    <span className="role">
+                      <span className="sep"> · </span>
+                      {f.app.role}
+                    </span>
+                  )}
+                </span>
+                <span className="box-when none">
+                  {!quiet && when(f)}
+                  <span className="vh">
+                    {!quiet && " · "}
+                    {waitLabel(f.days).toLowerCase()}
+                    {quiet && " · ei vastausta yli 3 kuukauteen"}
                   </span>
-                  <span className="what">
-                    <b>{f.app.org}</b>
-                    {f.app.role && (
-                      <span className="role">
-                        <span className="sep"> · </span>
-                        {f.app.role}
+                </span>
+                <PixelIcon name={open ? "down" : "right"} />
+              </button>
+              {open && (
+                <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${f.app.org}`}>
+                  <span className="sub">
+                    <span className="box-date" aria-hidden="true">
+                      {waitLabel(f.days)}
+                      {!quiet && ` · ${when(f).toLowerCase()}`}
+                      {(notes.length > 0 || f.app.url) && " · "}
+                    </span>
+                    {notes.map((n, i) => (
+                      <span key={n}>
+                        {i > 0 && " · "}
+                        {n}
                       </span>
+                    ))}
+                    {notes.length > 0 && f.app.url && " · "}
+                    {f.app.url && (
+                      <a href={f.app.url} target="_blank" rel="noopener">
+                        ilmoitus ↗
+                      </a>
                     )}
                   </span>
-                  <span className="box-when none">
-                    {!quiet && when(f)}
-                    <span className="vh">
-                      {!quiet && " · "}
-                      {waitLabel(f.days).toLowerCase()}
-                      {quiet && " · ei vastausta yli 3 kuukauteen"}
-                    </span>
-                  </span>
-                  <PixelIcon name={open ? "down" : "right"} />
-                </button>
-                {open && (
-                  <div className="q-detail box-detail" id={panel} role="group" aria-label={`Toiminnot: ${f.app.org}`}>
-                    <span className="sub">
-                      <span className="box-date" aria-hidden="true">
-                        {waitLabel(f.days)}
-                        {!quiet && ` · ${when(f).toLowerCase()}`}
-                        {(notes.length > 0 || f.app.url) && " · "}
-                      </span>
-                      {notes.map((n, i) => (
-                        <span key={n}>
-                          {i > 0 && " · "}
-                          {n}
-                        </span>
-                      ))}
-                      {notes.length > 0 && f.app.url && " · "}
-                      {f.app.url && (
-                        <a href={f.app.url} target="_blank" rel="noopener">
-                          ilmoitus ↗
-                        </a>
-                      )}
-                    </span>
-                    {canWrite ? (
-                      <div className="q-actions">
-                        <button
-                          type="button"
-                          className={quiet ? "btn" : "btn sel"}
-                          disabled={busy}
-                          onClick={() => void run(f.app.id, () => onAsk(f.app))}
-                        >
-                          Kysyin tilannetta {!f.app.asked && <span className="xp">+{XP_RULES.inquiry} XP</span>}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={busy}
-                          onClick={() => void run(f.app.id, () => onSnooze(f.app))}
-                        >
-                          Muistuta 2 viikon päästä
-                        </button>
-                        <button
-                          type="button"
-                          className={quiet ? "btn sel" : "btn"}
-                          disabled={busy}
-                          onClick={() => void run(f.app.id, () => onReject(f.app))}
-                        >
-                          Kirjaa hylkäys {gain(f.app) > 0 && <span className="xp">+{gain(f.app)} XP</span>}
-                        </button>
-                        <button type="button" className="btn" onClick={() => onEdit(f.app)}>
-                          Muokkaa
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="sub">Vain luku</span>
-                    )}
-                    <InquiryTemplate
-                      app={f.app}
-                      open={tplId === f.app.id}
-                      onToggle={() => setTplId(tplId === f.app.id ? null : f.app.id)}
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {canWrite ? (
+                    <div className="q-actions">
+                      <button
+                        type="button"
+                        className={quiet ? "btn" : "btn sel"}
+                        disabled={busy}
+                        onClick={() => void run(f.app.id, () => onAsk(f.app))}
+                      >
+                        Kysyin tilannetta {!f.app.asked && <span className="xp">+{XP_RULES.inquiry} XP</span>}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={busy}
+                        onClick={() => void run(f.app.id, () => onSnooze(f.app))}
+                      >
+                        Muistuta 2 viikon päästä
+                      </button>
+                      <button
+                        type="button"
+                        className={quiet ? "btn sel" : "btn"}
+                        disabled={busy}
+                        onClick={() => void run(f.app.id, () => onReject(f.app))}
+                      >
+                        Kirjaa hylkäys {gain(f.app) > 0 && <span className="xp">+{gain(f.app)} XP</span>}
+                      </button>
+                      <button type="button" className="btn" onClick={() => onEdit(f.app)}>
+                        Muokkaa
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="sub">Vain luku</span>
+                  )}
+                  <InquiryTemplate
+                    app={f.app}
+                    open={tplId === f.app.id}
+                    onToggle={() => setTplId(tplId === f.app.id ? null : f.app.id)}
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       {due.length > QUESTS_SHOWN && (
         <button
           type="button"
@@ -666,11 +661,6 @@ export function QuestPanel({
         >
           {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki (${due.length})`}
         </button>
-      )}
-      {snoozed.length > 0 && (
-        <p className="snoozed">
-          Muistutus myöhemmin: {snoozed.map(({ app }) => `${app.org} (${fmtDate(app.snoozeUntil)})`).join(", ")}
-        </p>
       )}
     </section>
   );
@@ -1052,7 +1042,7 @@ export function TodoPanel({
             setAll(!all);
           }}
         >
-          {all ? "▲ Näytä vähemmän" : `▼ Näytä kaikki (${items.length})`}
+          {all ? "▲ Näytä vähemmän" : "▼ Näytä kaikki"}
         </button>
       )}
     </section>

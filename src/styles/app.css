@@ -23,6 +23,7 @@
   --warm: #c99a7e; /* waiting days, streak, counters */
   --warm-ink: #c99a7e;
   --st-no: #6c8072;
+  --stamp: #6c8072; /* the build time in the footer */
   --st-wait: #d4c07a;
   --st-int: #93b1ba;
   --st-offer: #c8f169;
@@ -62,6 +63,7 @@
     --warm: #c99a7e;
     --warm-ink: #8e4e2e;
     --st-no: #9aa89e;
+    --stamp: #6b7a70;
     --st-wait: #d1ac2e;
     --st-int: #3f7f92;
     --st-offer: #5f9c14;
@@ -99,6 +101,7 @@
   --warm: #c99a7e;
   --warm-ink: #8e4e2e;
   --st-no: #9aa89e;
+  --stamp: #6b7a70;
   --st-wait: #d1ac2e;
   --st-int: #3f7f92;
   --st-offer: #5f9c14;
@@ -297,6 +300,113 @@ footer {
   flex-wrap: wrap;
   gap: 4px 16px;
   align-items: center;
+}
+/* the footer's icon buttons (reminders, gear), the boxes they open upwards, and the build time under them */
+.pop-wrap {
+  position: relative;
+}
+.pop-wrap.end {
+  margin-left: auto;
+}
+.foot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.foot-btn .pxicon-gear {
+  width: 22px;
+  height: 22px;
+}
+.foot-btn.reminders {
+  font-size: 20px;
+  color: var(--warm-ink);
+}
+.foot-btn:hover,
+.foot-btn[aria-expanded="true"] {
+  color: var(--accent-ink);
+}
+.pop {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 230px;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 3px solid var(--frame);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 3px var(--frame-gap),
+    0 8px 24px var(--backdrop);
+}
+.pop.below {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+.pop-wrap.end .pop {
+  left: auto;
+  right: 0;
+}
+.pop h2 {
+  margin: 4px 6px;
+  font-family: var(--font-pix);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.pop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pop-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 16px;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pop-item:hover {
+  color: var(--accent-ink);
+}
+.pop-item .pxicon {
+  color: var(--accent-ink);
+}
+.pop-date {
+  min-width: 48px;
+  font-size: 18px;
+  color: var(--muted);
+}
+.stamp {
+  flex: none;
+  color: var(--stamp);
+  /* the rest of its own line, so it is centered under the icons */
+  margin: 0 calc((100% - 110px) / 2);
+}
+.stamp svg {
+  display: block;
+  width: 100%;
 }
 
 /* ---------- command menu ---------- */
@@ -1028,11 +1138,6 @@ h2[tabindex="-1"]:focus {
 h2[tabindex="-1"]:focus-visible {
   outline: 2px solid var(--accent-ink);
   outline-offset: 4px;
-}
-.snoozed {
-  font-size: 14px;
-  color: var(--muted);
-  margin: 12px 0 0;
 }
 
 /* ---------- Varusteet: shields ---------- */
@@ -2571,24 +2676,6 @@ td .hist .timeline {
     animation: none !important;
     transition: none !important;
   }
-}
-
-footer .linkbtn {
-  min-height: 32px;
-  font-size: 14px;
-}
-footer a.linkbtn {
-  display: inline-flex;
-  align-items: center;
-}
-.filebtn-inline {
-  position: relative;
-}
-.filebtn-inline input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
 }
 
 /* ---------- arrowheads: only on controls that open something below ---------- */
